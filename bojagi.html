@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말의 조각보</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');</script>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html" aria-current="page">조각보</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">04 · 조각보</div><h1>말의 조각보</h1><p>문장의 글자 하나하나가 천 조각이 되어<br>보자기 한 장으로 이어집니다.</p></header>
+<form class="word-form" id="f"><input id="t" aria-label="조각보로 바꿀 말" maxlength="40" placeholder="예: 오늘도 수고했어" autocomplete="off"><button>잇기</button></form>
+<div class="stage"><canvas id="c" role="img" aria-label="조각보"></canvas></div>
+<div class="legend">
+  <b>모음</b> 천의 색 · <b>받침</b> 조각의 크기(ㄴ·ㄹ·ㅁ·ㅇ 받침이 가장 큼)<br>
+  <b>첫소리</b> 무늬: 된소리는 점무늬, 거센소리는 빗살무늬, ㅇ은 동그라미.
+</div>
+<script>
+const S = 560, PAD = 20;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+cv.width = S * dpr; cv.height = S * dpr; cv.style.width = S + 'px'; cv.style.height = S + 'px';
+ctx.scale(dpr, dpr);
+
+function hash(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  return h1 >>> 0;
+}
+function rng(seed) {
+  return function () {
+    seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// 다른 작품과 같은 모음 높이표(0~10). 순서: ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅘ ㅙ ㅚ ㅛ ㅜ ㅝ ㅞ ㅟ ㅠ ㅡ ㅢ ㅣ
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const TENSE = new Set([1, 4, 8, 10, 13]);
+const ASPIRATED = new Set([14, 15, 16, 17, 18]);
+const SONORANT_JONG = new Set([4, 8, 16, 21]);
+// 낮은 모음은 깊은 색, 높은 모음은 밝은 색. 모시·명주에 물들인 느낌의 11색.
+const CLOTH = ['#2f3e5c', '#3d5a80', '#5e7f6e', '#7fa88b', '#8a9a5b', '#a05a7a',
+               '#c0674a', '#d9774b', '#d8b25c', '#e3a8a0', '#e6cfa3'];
+
+function toPatch(ch) {
+  const c = ch.codePointAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const code = c - 0xAC00;
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+    return {
+      ch, color: CLOTH[VOWEL_DEGREE[jung]],
+      weight: jong === 0 ? 1 : SONORANT_JONG.has(jong) ? 2 : 1.5,
+      motif: TENSE.has(cho) ? 'dots' : ASPIRATED.has(cho) ? 'lines' : cho === 11 ? 'circle' : null,
+    };
+  }
+  return { ch, color: CLOTH[c % CLOTH.length], weight: 1, motif: null };
+}
+
+// 조각들을 무게대로 나누어 사각형을 쪼갠다(긴 변을 자르고, 자르는 자리는 단어마다 다르게).
+function layout(items, x, y, w, h, r, out) {
+  if (items.length === 1) { out.push({ ...items[0], x, y, w, h }); return; }
+  const total = items.reduce((n, p) => n + p.weight, 0);
+  const target = total * (0.35 + r() * 0.3);
+  let i = 1, acc = items[0].weight;
+  while (i < items.length - 1 && acc + items[i].weight <= target) acc += items[i++].weight;
+  const a = items.slice(0, i), b = items.slice(i);
+  const ratio = acc / total;
+  if (w >= h) {
+    layout(a, x, y, w * ratio, h, r, out);
+    layout(b, x + w * ratio, y, w * (1 - ratio), h, r, out);
+  } else {
+    layout(a, x, y, w, h * ratio, r, out);
+    layout(b, x, y + h * ratio, w, h * (1 - ratio), r, out);
+  }
+}
+
+function motif(p) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(p.x, p.y, p.w, p.h); ctx.clip();
+  ctx.strokeStyle = ctx.fillStyle = 'rgba(255,250,240,0.35)';
+  if (p.motif === 'dots') {
+    for (let yy = p.y + 8; yy < p.y + p.h; yy += 12)
+      for (let xx = p.x + 8; xx < p.x + p.w; xx += 12) { ctx.beginPath(); ctx.arc(xx, yy, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  } else if (p.motif === 'lines') {
+    ctx.lineWidth = 1.2;
+    for (let d = -p.h; d < p.w; d += 9) { ctx.beginPath(); ctx.moveTo(p.x + d, p.y + p.h); ctx.lineTo(p.x + d + p.h, p.y); ctx.stroke(); }
+  } else if (p.motif === 'circle') {
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, Math.min(p.w, p.h) * 0.28, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function sew(text) {
+  text = text.trim();
+  const chars = [...text.replace(/[\s.,!?…·'"]+/g, '')];
+  if (!chars.length) return;
+  const r = rng(hash(text));
+  const patches = [];
+  layout(chars.map(toPatch), PAD, PAD, S - PAD * 2, S - PAD * 2, r, patches);
+
+  ctx.fillStyle = '#f3ede2'; ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = '#e9dfcc'; ctx.fillRect(PAD - 8, PAD - 8, S - PAD * 2 + 16, S - PAD * 2 + 16);
+  for (const p of patches) {
+    ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.w, p.h);
+    motif(p);
+    // 바느질 자국
+    ctx.save();
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,250,240,0.55)';
+    ctx.strokeRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
+    ctx.restore();
+    // 이음선
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#efe6d4';
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    // 글자
+    const fs = Math.max(10, Math.min(22, Math.min(p.w, p.h) * 0.3));
+    ctx.font = `${fs}px "Malgun Gothic", sans-serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(255,250,240,0.8)';
+    if (p.color === CLOTH[10] || p.color === CLOTH[8] || p.color === CLOTH[9]) ctx.fillStyle = 'rgba(60,50,40,0.55)';
+    ctx.fillText(p.ch, p.x + p.w - 8, p.y + p.h - 6);
+  }
+  history.replaceState(null, '', '#' + encodeURIComponent(text));
+  cv.setAttribute('aria-label', `‘${text}’로 이은 조각보, 천 조각 ${patches.length}장`);
+}
+
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  sew(document.getElementById('t').value);
+});
+const first = decodeURIComponent(location.hash.slice(1)) || '오늘도 수고했어';
+document.getElementById('t').value = first;
+sew(first);
+window.addEventListener('hashchange', () => {
+  const v = decodeURIComponent(location.hash.slice(1));
+  if (v) { document.getElementById('t').value = v; sew(v); }
+});
+</script>
+</body>
+</html>

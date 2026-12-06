@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말의 오르골</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="site.css">
+<style>
+  #roll{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;width:760px;max-width:100%;padding:18px 16px 14px;background:var(--paper-2);border-radius:4px;min-height:236px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(35,32,27,.35)}
+  body.embed #roll{box-shadow:none;border-radius:0}
+  .col{width:30px;height:200px;position:relative;border-radius:4px}
+  .col .dot{position:absolute;left:5px;width:20px;border-radius:10px;transition:transform .15s,filter .15s}
+  .col .ch{position:absolute;bottom:-2px;width:100%;text-align:center;font-size:13px;color:var(--ink-2);font-family:var(--serif)}
+  .col.rest{width:14px}
+  .col.on .dot{transform:scale(1.35);filter:brightness(1.1) drop-shadow(0 0 6px rgba(0,0,0,.25))}
+  .col.on .ch{color:var(--seal);font-weight:700}
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');</script>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html" aria-current="page">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">02 · 오르골</div><h1>말의 오르골</h1><p>문장을 넣으면 글자가 음이 됩니다.<br>모음이 음높이, 첫소리가 음색, 받침이 길이를 정합니다.</p></header>
+<form class="word-form" id="f">
+  <input id="t" aria-label="멜로디로 바꿀 말" maxlength="60" placeholder="예: 오늘도 수고했어" autocomplete="off">
+  <button>연주</button>
+  <button type="button" class="ghost" id="stop">멈춤</button>
+</form>
+<div class="stage"><div id="roll"></div></div>
+<div class="legend">
+  <b>모음</b> ㅏ·ㅑ·ㅣ는 높고 밝게, ㅓ·ㅗ는 가운데, ㅜ·ㅡ는 낮게 울립니다.<br>
+  <b>첫소리</b> 된소리(ㄲㄸㅃㅆㅉ)는 세게, 거센소리(ㅊㅋㅌㅍㅎ)는 날카롭게, ㅇ은 가장 부드럽게.<br>
+  <b>받침</b> 있으면 길어지고, ㄴ·ㄹ·ㅁ·ㅇ 받침은 더 오래 남습니다. 띄어쓰기는 쉼표입니다.
+</div>
+<script>
+// 5음 음계(도 레 미 솔 라)로 두 옥타브 + 1음: 어떤 순서로 이어져도 어울린다.
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+// 중성 21개 순서: ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅘ ㅙ ㅚ ㅛ ㅜ ㅝ ㅞ ㅟ ㅠ ㅡ ㅢ ㅣ
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const TENSE = new Set([1, 4, 8, 10, 13]);        // ㄲ ㄸ ㅃ ㅆ ㅉ
+const ASPIRATED = new Set([14, 15, 16, 17, 18]);  // ㅊ ㅋ ㅌ ㅍ ㅎ
+const SONORANT_JONG = new Set([4, 8, 16, 21]);    // ㄴ ㄹ ㅁ ㅇ
+
+// 글자 하나 → 음 하나. 한글이 아니면 문자 코드로 짧은 음, 공백·문장부호는 쉼.
+function toNote(ch) {
+  const c = ch.codePointAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const code = c - 0xAC00;
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+    const degree = VOWEL_DEGREE[jung];
+    return {
+      ch, degree,
+      semi: SCALE[degree],
+      beats: jong === 0 ? 1 : SONORANT_JONG.has(jong) ? 2 : 1.5,
+      vel: TENSE.has(cho) ? 1 : cho === 11 ? 0.45 : 0.7,
+      bright: ASPIRATED.has(cho),
+    };
+  }
+  if (/\s/.test(ch)) return { ch, rest: true, beats: 1 };
+  if (/[.!?,…]/.test(ch)) return { ch, rest: true, beats: 2 };
+  const degree = c % SCALE.length;
+  return { ch, degree, semi: SCALE[degree], beats: 0.5, vel: 0.6, bright: false };
+}
+
+const BASE = 523.25 / 2; // 낮은 도(C4)
+const BEAT = 0.26;       // 1박 길이(초)
+let audio = null, timers = [];
+
+function pluck(t, note) {
+  const f = BASE * Math.pow(2, note.semi / 12);
+  const len = 0.6 + note.beats * 0.5;
+  const out = audio.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.32 * note.vel, t + 0.005);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  out.connect(audio.destination);
+  // 오르골 소리: 기본음 + 빨리 사라지는 높은 배음
+  [[1, 1, 'sine'], [2.0, note.bright ? 0.5 : 0.25, note.bright ? 'triangle' : 'sine'], [4.2, 0.12, 'sine']]
+    .forEach(([mul, amp, type], i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(amp, t);
+      if (i > 0) g.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.35);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + len + 0.05);
+    });
+}
+
+function render(notes) {
+  const roll = document.getElementById('roll');
+  roll.innerHTML = '';
+  return notes.map(n => {
+    const col = document.createElement('div');
+    col.className = 'col' + (n.rest ? ' rest' : '');
+    if (!n.rest) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      const h = 10 + n.beats * 10;
+      dot.style.height = h + 'px';
+      dot.style.bottom = (24 + n.degree * 14) + 'px';
+      dot.style.background = `hsl(${200 - n.degree * 17}, ${n.bright ? 70 : 50}%, ${75 - n.vel * 25}%)`;
+      col.appendChild(dot);
+      const label = document.createElement('div');
+      label.className = 'ch'; label.textContent = n.ch;
+      col.appendChild(label);
+    }
+    roll.appendChild(col);
+    return col;
+  });
+}
+
+function stop() {
+  timers.forEach(clearTimeout); timers = [];
+  document.querySelectorAll('.col.on').forEach(c => c.classList.remove('on'));
+  if (audio) { audio.close(); audio = null; }
+}
+
+function play(text) {
+  stop();
+  const notes = [...text.trim()].map(toNote);
+  const cols = render(notes);
+  history.replaceState(null, '', '#' + encodeURIComponent(text.trim()));
+  audio = new AudioContext();
+  const t0 = audio.currentTime + 0.1;
+  let at = 0;
+  notes.forEach((n, i) => {
+    if (!n.rest) pluck(t0 + at, n);
+    const on = setTimeout(() => cols[i].classList.add('on'), (0.1 + at) * 1000);
+    const off = setTimeout(() => cols[i].classList.remove('on'), (0.1 + at + n.beats * BEAT) * 1000);
+    timers.push(on, off);
+    at += n.beats * BEAT;
+  });
+}
+
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  play(document.getElementById('t').value);
+});
+document.getElementById('stop').addEventListener('click', stop);
+
+// 처음엔 소리 없이 악보만 보여준다(브라우저는 클릭 전 소리를 막는다).
+const first = decodeURIComponent(location.hash.slice(1)) || '오늘도 수고했어';
+document.getElementById('t').value = first;
+render([...first].map(toNote));
+window.addEventListener('hashchange', () => {
+  const v = decodeURIComponent(location.hash.slice(1));
+  if (v) { document.getElementById('t').value = v; render([...v].map(toNote)); }
+});
+// 입구 페이지의 '들어보기' 버튼이 보내는 신호
+window.addEventListener('message', e => {
+  if (e.data && e.data.type === 'play') play(e.data.text);
+});
+</script>
+</body>
+</html>

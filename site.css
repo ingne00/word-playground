@@ -1,0 +1,59 @@
+/* 말의 놀이터 공용 스타일: 종이, 먹, 그리고 낙관 하나 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap');
+
+:root{
+  --paper:#f3ede2; --paper-2:#fbf8f1; --ink:#23201b; --ink-2:#5c554b; --ink-3:#6d655a;
+  --line:#ddd3c3; --seal:#b5432a;
+  --serif:"Noto Serif KR","Batang",serif;
+  --sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+
+/* 상단바 */
+.topbar{display:flex;justify-content:space-between;align-items:center;max-width:1080px;margin:0 auto;padding:20px 28px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:16px;letter-spacing:-.01em}
+.seal{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--seal);color:#fff8ef;border-radius:5px;font-family:var(--serif);font-size:15px;font-weight:700;transform:rotate(-4deg)}
+.nav{display:flex;gap:20px}
+.nav a{color:var(--ink-2);text-decoration:none;font-size:14px;padding:4px 0;border-bottom:1.5px solid transparent}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current]{color:var(--ink);border-bottom-color:var(--seal)}
+
+/* 작품 페이지 머리 */
+.page-head{text-align:center;margin:28px auto 4px;padding:0 20px;max-width:640px}
+.page-head .no{font-family:var(--serif);color:var(--seal);font-size:14px;letter-spacing:.2em}
+.page-head h1{font-family:var(--serif);font-weight:600;font-size:34px;margin:6px 0 10px;letter-spacing:-.02em}
+.page-head p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.75}
+
+/* 입력: 밑줄 하나, 버튼은 먹 */
+.word-form{display:flex;gap:10px;justify-content:center;align-items:flex-end;margin:22px 0 26px;padding:0 20px}
+.word-form input{font-family:var(--serif);font-size:20px;padding:8px 2px;border:0;border-bottom:1.5px solid var(--ink);background:transparent;width:340px;max-width:60vw;outline:none;color:var(--ink);text-align:center}
+.word-form input:focus{border-bottom-color:var(--seal)}
+:focus-visible{outline:2px solid var(--seal);outline-offset:4px}
+.word-form button{font:inherit;font-size:14px;padding:10px 22px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);cursor:pointer}
+.word-form button:hover{background:var(--seal)}
+.word-form button.ghost{background:transparent;color:var(--ink-2);border:1px solid var(--line)}
+.word-form button.ghost:hover{color:var(--ink);border-color:var(--ink-2)}
+
+.stage{display:flex;flex-direction:column;align-items:center;padding:0 16px}
+.stage canvas{display:block;max-width:100%;height:auto !important;border-radius:4px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(35,32,27,.35)}
+.note{font-family:var(--serif);font-size:15px;color:var(--ink-2);min-height:1.6em;margin:16px 0 0;text-align:center}
+.legend{font-size:13px;color:var(--ink-2);margin:26px auto 56px;line-height:1.9;text-align:center;max-width:640px;padding:0 20px}
+.legend b{color:var(--ink);font-weight:600}
+
+/* 입구에 미리보기로 들어갈 때: 작품만 남긴다 */
+body.embed{background:transparent;overflow:hidden}
+body.embed .topbar,body.embed .page-head,body.embed .word-form,body.embed .legend,body.embed .note{display:none}
+body.embed .stage{padding:0;min-height:100vh;justify-content:center}
+body.embed .stage canvas{box-shadow:none;border-radius:0}
+body.embed #roll{flex-wrap:nowrap}
+body.embed .col{min-width:0;flex:0 1 30px}
+body.embed .col.rest{flex:0 1 14px}
+body.embed .col .dot{left:50%;translate:-50% 0;width:min(20px,90%)}
+
+@media (max-width:640px){
+  .topbar{flex-direction:column;gap:10px;padding:16px}
+  .nav{gap:14px;flex-wrap:wrap;justify-content:center}
+  .page-head h1{font-size:28px}
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말의 별자리</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');</script>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html" aria-current="page">별자리</a><a href="bojagi.html">조각보</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">03 · 별자리</div><h1>말의 별자리</h1><p>문장을 띄우면 글자가 별이 되고,<br>한 단어의 별들이 이어져 별자리가 됩니다.</p></header>
+<form class="word-form" id="f"><input id="t" aria-label="별자리로 바꿀 말" maxlength="24" placeholder="예: 오늘도 수고했어" autocomplete="off"><button>띄우기</button></form>
+<div class="stage"><canvas id="c" role="img" aria-label="별자리"></canvas></div>
+<div class="legend">
+  <b>모음</b> 별의 높이(ㅏ·ㅣ는 높이, ㅜ·ㅡ는 낮게) · <b>받침</b> 밝기(ㄴ·ㄹ·ㅁ·ㅇ 받침이 가장 밝음)<br>
+  <b>첫소리</b> 별빛(된소리는 금빛, 거센소리는 푸른빛, ㅇ은 분홍빛). 띄어쓰기마다 별자리가 나뉩니다.
+</div>
+<script>
+const W = 720, H = 460;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+ctx.scale(dpr, dpr);
+
+function hash(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  return h1 >>> 0;
+}
+function rng(seed) {
+  return function () {
+    seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// 오르골과 같은 모음 높이표(0 낮음 ~ 10 높음). 순서: ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅘ ㅙ ㅚ ㅛ ㅜ ㅝ ㅞ ㅟ ㅠ ㅡ ㅢ ㅣ
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const TENSE = new Set([1, 4, 8, 10, 13]);
+const ASPIRATED = new Set([14, 15, 16, 17, 18]);
+const SONORANT_JONG = new Set([4, 8, 16, 21]);
+
+function toStar(ch, r) {
+  const c = ch.codePointAt(0);
+  let degree, size, color;
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const code = c - 0xAC00;
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+    degree = VOWEL_DEGREE[jung];
+    size = jong === 0 ? 1.8 : SONORANT_JONG.has(jong) ? 3.6 : 2.7;
+    color = TENSE.has(cho) ? '255,214,140' : ASPIRATED.has(cho) ? '170,205,255' : cho === 11 ? '255,190,210' : '255,250,240';
+  } else {
+    degree = c % 11; size = 1.6; color = '255,250,240';
+  }
+  return { ch, degree, size, color, phase: r() * Math.PI * 2 };
+}
+
+function build(text) {
+  const r = rng(hash(text));
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const total = words.reduce((n, w) => n + [...w].length, 0) + (words.length - 1) * 1.5;
+  const step = Math.min(70, (W - 120) / Math.max(1, total - 1));
+  let x = W / 2 - (step * (total - 1)) / 2;
+  const groups = words.map(w => {
+    const stars = [...w].map(ch => {
+      const s = toStar(ch, r);
+      s.x = x + (r() - 0.5) * step * 0.5;
+      s.y = 330 - s.degree * 24 + (r() - 0.5) * 40;
+      x += step;
+      return s;
+    });
+    x += step * 0.5;
+    return { word: w, stars };
+  });
+  const dust = Array.from({ length: 160 }, () => ({ x: r() * W, y: r() * H, a: 0.15 + r() * 0.4, s: 0.4 + r() * 0.9 }));
+  return { text: text.trim(), groups, dust };
+}
+
+const clamp = v => Math.max(0, Math.min(1, v));
+
+function draw(sky, t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0e1430'); g.addColorStop(1, '#27304f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const d of sky.dust) {
+    ctx.fillStyle = `rgba(255,255,255,${d.a})`;
+    ctx.fillRect(d.x, d.y, d.s, d.s);
+  }
+
+  let k = 0; // 별이 차례로 떠오르는 순서
+  for (const grp of sky.groups) {
+    // 선: 앞 별이 뜬 뒤에 다음 별까지 그어진다
+    ctx.strokeStyle = 'rgba(200,215,255,0.45)';
+    ctx.lineWidth = 1;
+    grp.stars.forEach((s, i) => {
+      if (i === 0) return;
+      const p = clamp((t - (k + i) * 0.25) / 0.25);
+      if (p === 0) return;
+      const a = grp.stars[i - 1];
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + (s.x - a.x) * p, a.y + (s.y - a.y) * p); ctx.stroke();
+    });
+    // 별: 은은하게 반짝인다
+    grp.stars.forEach((s, i) => {
+      const a = clamp((t - (k + i) * 0.25) / 0.3);
+      if (a === 0) return;
+      const tw = 0.75 + 0.25 * Math.sin(t * 2 + s.phase);
+      const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.size * 5);
+      glow.addColorStop(0, `rgba(${s.color},${0.5 * a * tw})`);
+      glow.addColorStop(1, `rgba(${s.color},0)`);
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(${s.color},${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * tw, 0, Math.PI * 2); ctx.fill();
+    });
+    // 별자리 이름: 별이 다 뜬 뒤 아래에 단어가 나타난다
+    const la = clamp((t - (k + grp.stars.length) * 0.25) / 0.6);
+    if (la > 0) {
+      const cx = grp.stars.reduce((n, s) => n + s.x, 0) / grp.stars.length;
+      const low = Math.max(...grp.stars.map(s => s.y));
+      ctx.fillStyle = `rgba(220,225,245,${0.75 * la})`;
+      ctx.font = '13px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(grp.word + ' 자리', cx, Math.min(H - 14, low + 34));
+    }
+    k += grp.stars.length;
+  }
+}
+
+let frame = 0;
+function launch(text) {
+  if (!text.trim()) return;
+  const sky = build(text);
+  history.replaceState(null, '', '#' + encodeURIComponent(sky.text));
+  cv.setAttribute('aria-label', `‘${sky.text}’의 별자리 ${sky.groups.length}개`);
+  cancelAnimationFrame(frame);
+  const t0 = performance.now();
+  (function step(now) {
+    draw(sky, (now - t0) / 1000);
+    frame = requestAnimationFrame(step);
+  })(t0);
+}
+
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  launch(document.getElementById('t').value);
+});
+const first = decodeURIComponent(location.hash.slice(1)) || '오늘도 수고했어';
+document.getElementById('t').value = first;
+launch(first);
+window.addEventListener('hashchange', () => {
+  const v = decodeURIComponent(location.hash.slice(1));
+  if (v) { document.getElementById('t').value = v; launch(v); }
+});
+</script>
+</body>
+</html>

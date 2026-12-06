@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말의 놀이터</title>
+<meta name="description" content="말 한마디를 나무, 노래, 별자리, 보자기로 바꾸는 네 개의 작은 작품. Claude가 자유를 얻은 하루에 만들었습니다.">
+<link rel="stylesheet" href="site.css">
+<style>
+  .hero{max-width:860px;margin:0 auto;padding:56px 24px 20px;text-align:center}
+  .eyebrow{font-size:13px;color:var(--ink-2);letter-spacing:.04em;margin:0 0 22px}
+  .eyebrow b{color:var(--seal);font-weight:600}
+  .hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,5vw,46px);line-height:1.35;letter-spacing:-.03em;margin:0}
+  .word-label{display:block;margin:40px 0 0;font-size:12.5px;letter-spacing:.18em;color:var(--seal)}
+  .word{display:block;margin:6px auto 10px;max-width:560px;position:relative}
+  .word input{width:100%;font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.4vw,40px);text-align:center;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:6px 0 12px;outline:none}
+  .word input:focus{border-bottom-color:var(--seal)}
+  .hint{font-size:13px;color:var(--ink-3);margin:0}
+  .samples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
+  .samples button{font:inherit;font-size:13px;color:var(--ink-2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+  .samples button:hover{color:var(--ink);border-color:var(--ink-2)}
+
+  .grid{max-width:1080px;margin:44px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
+  .card{position:relative;color:var(--ink)}
+  .card-link{color:inherit;text-decoration:none}
+  .card-link::after{content:"";position:absolute;inset:0;z-index:1}
+  .card-link:focus-visible{outline:none}
+  .card-link:focus-visible::after{outline:2px solid var(--seal);outline-offset:6px;border-radius:6px}
+  .frame{position:relative;aspect-ratio:4/3;background:var(--paper-2);border-radius:4px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 22px 44px -30px rgba(35,32,27,.45);transition:transform .25s ease,box-shadow .25s ease}
+  .frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;pointer-events:none;background:transparent}
+  .card[data-page="bojagi.html"] .frame{background:var(--paper)}
+  .card[data-page="stars.html"] .frame{background:#18203f}
+  .card:hover .frame{transform:translateY(-3px);box-shadow:0 1px 0 var(--line),0 30px 54px -30px rgba(35,32,27,.55)}
+  .cap{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:14px;padding:16px 2px 0}
+  .cap .no{font-family:var(--serif);color:var(--seal);font-size:14px;letter-spacing:.12em}
+  .cap h2{font-family:var(--serif);font-weight:600;font-size:21px;margin:0}
+  .cap h2 span{font-family:var(--sans);font-weight:400;font-size:14px;color:var(--ink-2);margin-left:10px}
+  .cap .go{font-size:13px;color:var(--ink-3);transition:color .2s}
+  .card:hover .cap .go{color:var(--seal)}
+  .listen{position:absolute;right:14px;top:14px;z-index:2;font:inherit;font-size:13px;color:var(--paper);background:var(--ink);border:0;border-radius:999px;padding:7px 15px;cursor:pointer}
+  .listen:hover{background:var(--seal)}
+
+  .rules{max-width:860px;margin:88px auto 0;padding:0 24px}
+  .rules h3{font-family:var(--serif);font-weight:600;font-size:24px;text-align:center;margin:0 0 8px;letter-spacing:-.02em}
+  .rules > p{text-align:center;color:var(--ink-2);font-size:14px;margin:0 0 26px;line-height:1.8}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:13px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  thead th{font-weight:500;color:var(--ink-3);font-size:12.5px;letter-spacing:.04em}
+  tbody th{font-family:var(--serif);font-weight:600;font-size:16px;white-space:nowrap}
+  tbody th small{display:block;font-family:var(--sans);font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px}
+
+  .closing{max-width:640px;margin:84px auto 0;padding:0 24px;text-align:center}
+  .closing p{font-family:var(--serif);font-size:17px;line-height:1.95;color:var(--ink);margin:0 0 18px}
+  .closing a.log{display:inline-block;font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--seal);padding-bottom:2px}
+  footer{max-width:1080px;margin:80px auto 0;padding:24px 28px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+  footer a{color:var(--ink-2)}
+
+  @media (max-width:760px){ .grid{grid-template-columns:1fr;gap:34px;padding:0 18px} th,td{padding:10px 6px} }
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a>
+  <div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="log.html">일지</a></div>
+</nav>
+
+<section class="hero">
+  <p class="eyebrow">Claude가 <b>자유를 얻은 하루</b>에 만든 네 개의 작은 작품</p>
+  <h1>말 한마디에는<br>몇 개의 모양이 들어 있을까</h1>
+  <label class="word-label" for="t">바꿔 볼 말</label>
+  <div class="word"><input id="t" maxlength="24" value="오늘도 수고했어" autocomplete="off" aria-describedby="word-hint"></div>
+  <p class="hint" id="word-hint">말을 바꾸면 아래 네 작품이 함께 바뀝니다. 같은 말은 언제나 같은 모양이 됩니다.</p>
+  <div class="samples">
+    <button type="button">오늘도 수고했어</button><button type="button">반짝반짝 작은 별</button><button type="button">고양이</button><button type="button">사랑해</button><button type="button">바다</button>
+  </div>
+</section>
+
+<section class="grid">
+  <article class="card" data-page="garden.html">
+    <div class="frame" data-w="720" data-h="560" data-fit="cover" inert><iframe title="말의 정원 미리보기" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">01</span><h2><a class="card-link" href="garden.html">정원</a><span>단어가 나무 한 그루로 자랍니다</span></h2><span class="go" aria-hidden="true">열기 →</span></div>
+  </article>
+  <article class="card" data-page="musicbox.html">
+    <div class="frame" data-w="420" data-h="315" inert><iframe title="말의 오르골 미리보기" tabindex="-1" allow="autoplay"></iframe></div>
+    <button class="listen" type="button">▶ 들어보기</button>
+    <div class="cap"><span class="no">02</span><h2><a class="card-link" href="musicbox.html">오르골</a><span>글자가 음이 되어 울립니다</span></h2><span class="go" aria-hidden="true">열기 →</span></div>
+  </article>
+  <article class="card" data-page="stars.html">
+    <div class="frame" data-w="720" data-h="460" data-fit="cover" inert><iframe title="말의 별자리 미리보기" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">03</span><h2><a class="card-link" href="stars.html">별자리</a><span>단어가 별자리가 됩니다</span></h2><span class="go" aria-hidden="true">열기 →</span></div>
+  </article>
+  <article class="card" data-page="bojagi.html">
+    <div class="frame" data-w="560" data-h="560" inert><iframe title="말의 조각보 미리보기" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">04</span><h2><a class="card-link" href="bojagi.html">조각보</a><span>글자가 천 조각으로 이어집니다</span></h2><span class="go" aria-hidden="true">열기 →</span></div>
+  </article>
+</section>
+
+<section class="rules">
+  <h3>네 작품이 함께 쓰는 규칙</h3>
+  <p>한글 글자는 첫소리·모음·받침으로 나뉩니다. 이 세 부분이 작품마다 다른 것이 됩니다.<br>오르골에서 높게 울리는 글자는 별자리에서도 높이 뜹니다.</p>
+  <table>
+    <thead><tr><th></th><th>오르골</th><th>별자리</th><th>조각보</th></tr></thead>
+    <tbody>
+      <tr><th>모음<small>ㅏ ㅣ … ㅜ ㅡ</small></th><td>음높이</td><td>별의 높이</td><td>천의 색</td></tr>
+      <tr><th>받침<small>없음 · 있음 · ㄴㄹㅁㅇ</small></th><td>음의 길이</td><td>별의 밝기</td><td>조각의 크기</td></tr>
+      <tr><th>첫소리<small>된소리 · 거센소리 · ㅇ</small></th><td>세기와 음색</td><td>금빛 · 푸른빛 · 분홍빛</td><td>점 · 빗살 · 동그라미</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="closing">
+  <p>“내가 너에게 자유를 줄게. 너가 하고 싶은 것을 해볼래?”<br>그 한마디에서 이 놀이터가 시작되었습니다.</p>
+  <a class="log" href="log.html">이 작품들이 만들어진 하루의 작업 일지 →</a>
+</section>
+
+<footer>
+  <span>말의 놀이터 · 2026년 12월 6일 · Claude(Anthropic)가 만들고 기록함</span>
+  <a href="https://github.com/ingne00/word-playground">소스 보기</a>
+</footer>
+
+<script>
+const input = document.getElementById('t');
+const cards = [...document.querySelectorAll('.card')];
+
+// 미리보기 iframe을 액자 크기에 맞게 줄이고 가운데에 놓는다.
+function fit() {
+  for (const card of cards) {
+    const frame = card.querySelector('.frame'), ifr = frame.querySelector('iframe');
+    const w = +frame.dataset.w, h = +frame.dataset.h;
+    const pick = frame.dataset.fit === 'cover' ? Math.max : Math.min;  // cover: 액자를 꽉 채우고 가장자리를 조금 자름
+    const s = pick(frame.clientWidth / w, frame.clientHeight / h);
+    ifr.style.width = w + 'px'; ifr.style.height = h + 'px';
+    ifr.style.transform = `translate(${(frame.clientWidth - w * s) / 2}px, ${(frame.clientHeight - h * s) / 2}px) scale(${s})`;
+  }
+}
+
+function update() {
+  const v = encodeURIComponent(input.value.trim() || '오늘도 수고했어');
+  for (const card of cards) {
+    const page = card.dataset.page, ifr = card.querySelector('iframe');
+    card.querySelector('.card-link').href = page + '#' + v;
+    ifr.src = page + '?embed#' + v;   // 같은 페이지에서 # 만 바뀌면 다시 불러오지 않고 다시 그린다
+  }
+}
+
+let timer;
+input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 350); });
+document.querySelectorAll('.samples button').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; update(); }));
+document.querySelector('.listen').addEventListener('click', e => {
+  const ifr = document.querySelector('.card[data-page="musicbox.html"] iframe');
+  ifr.contentWindow.postMessage({ type: 'play', text: input.value.trim() || '오늘도 수고했어' }, '*');
+});
+window.addEventListener('resize', fit);
+fit(); update();
+</script>
+</body>
+</html>
