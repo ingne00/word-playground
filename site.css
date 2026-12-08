@@ -56,4 +56,6 @@ body.embed .col .dot{left:50%;translate:-50% 0;width:min(20px,90%)}
   .topbar{flex-direction:column;gap:10px;padding:16px}
   .nav{gap:14px;flex-wrap:wrap;justify-content:center}
   .page-head h1{font-size:28px}
+  .word-form{flex-wrap:wrap}
+  .word-form input{width:100%;max-width:none}
 }
