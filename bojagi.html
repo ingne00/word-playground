@@ -16,6 +16,7 @@
   <b>모음</b> 천의 색 · <b>받침</b> 조각의 크기(ㄴ·ㄹ·ㅁ·ㅇ 받침이 가장 큼)<br>
   <b>첫소리</b> 무늬: 된소리는 점무늬, 거센소리는 빗살무늬, ㅇ은 동그라미.
 </div>
+<script src="i18n.js"></script>
 <script>
 const S = 560, PAD = 20;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -130,7 +131,7 @@ function sew(text) {
     ctx.fillText(p.ch, p.x + p.w - 8, p.y + p.h - 6);
   }
   history.replaceState(null, '', '#' + encodeURIComponent(text));
-  cv.setAttribute('aria-label', `‘${text}’로 이은 조각보, 천 조각 ${patches.length}장`);
+  cv.setAttribute('aria-label', window.LANG_EN ? `A bojagi sewn from “${text}”, ${patches.length} patches` : `‘${text}’로 이은 조각보, 천 조각 ${patches.length}장`);
 }
 
 document.getElementById('f').addEventListener('submit', e => {

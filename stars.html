@@ -16,6 +16,7 @@
   <b>모음</b> 별의 높이(ㅏ·ㅣ는 높이, ㅜ·ㅡ는 낮게) · <b>받침</b> 밝기(ㄴ·ㄹ·ㅁ·ㅇ 받침이 가장 밝음)<br>
   <b>첫소리</b> 별빛(된소리는 금빛, 거센소리는 푸른빛, ㅇ은 분홍빛). 띄어쓰기마다 별자리가 나뉩니다.
 </div>
+<script src="i18n.js"></script>
 <script>
 const W = 720, H = 460;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -128,7 +129,7 @@ function draw(sky, t) {
       ctx.fillStyle = `rgba(220,225,245,${0.75 * la})`;
       ctx.font = '13px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(grp.word + ' 자리', cx, Math.min(H - 14, low + 34));
+      ctx.fillText(window.LANG_EN ? grp.word : grp.word + ' 자리', cx, Math.min(H - 14, low + 34));
     }
     k += grp.stars.length;
   }
@@ -139,7 +140,7 @@ function launch(text) {
   if (!text.trim()) return;
   const sky = build(text);
   history.replaceState(null, '', '#' + encodeURIComponent(sky.text));
-  cv.setAttribute('aria-label', `‘${sky.text}’의 별자리 ${sky.groups.length}개`);
+  cv.setAttribute('aria-label', window.LANG_EN ? `${sky.groups.length} constellations from “${sky.text}”` : `‘${sky.text}’의 별자리 ${sky.groups.length}개`);
   cancelAnimationFrame(frame);
   const t0 = performance.now();
   (function step(now) {

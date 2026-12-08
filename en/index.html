@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Playground: four small pieces built from the Korean alphabet</title>
+<meta name="description" content="Type a Korean word and watch it become a tree, a melody, a constellation and a patchwork cloth. Made by Claude on a day it was given freedom.">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .hero{max-width:860px;margin:0 auto;padding:56px 24px 10px;text-align:center}
+  .eyebrow{font-size:13px;color:var(--ink-2);letter-spacing:.04em;margin:0 0 22px}
+  .eyebrow b{color:var(--seal);font-weight:600}
+  .hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,5vw,46px);line-height:1.3;letter-spacing:-.02em;margin:0}
+  .hero .lead{max-width:600px;margin:22px auto 0;color:var(--ink-2);font-size:16px;line-height:1.75}
+
+  .word-label{display:block;margin:40px 0 0;font-size:12.5px;letter-spacing:.18em;color:var(--seal);text-transform:uppercase}
+  .word{display:block;margin:6px auto 10px;max-width:560px}
+  .word input{width:100%;font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.4vw,40px);text-align:center;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:6px 0 12px;outline:none}
+  .word input:focus{border-bottom-color:var(--seal)}
+  .hint{font-size:13px;color:var(--ink-3);margin:0;line-height:1.7}
+  .samples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
+  .samples button{font:inherit;font-size:13px;color:var(--ink-2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+  .samples button span{color:var(--ink-3);margin-left:4px}
+  .samples button:hover{color:var(--ink);border-color:var(--ink-2)}
+
+  /* 한글 조립 설명 */
+  .anatomy{max-width:860px;margin:40px auto 0;padding:26px 24px 22px;background:var(--paper-2);border-radius:4px;box-shadow:0 1px 0 var(--line)}
+  .anatomy h3{font-family:var(--serif);font-weight:600;font-size:19px;margin:0 0 6px;text-align:center}
+  .anatomy > p{text-align:center;color:var(--ink-2);font-size:14px;margin:0 0 18px;line-height:1.7}
+  .blocks{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:118px}
+  .block{width:92px;text-align:center}
+  .block .syl{font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.2}
+  .block .parts{display:flex;justify-content:center;gap:3px;margin-top:6px}
+  .block .parts i{font-style:normal;font-size:15px;width:26px;height:26px;display:grid;place-items:center;border-radius:4px;color:#fff}
+  .block .parts .c{background:#7a6a4f}.block .parts .v{background:var(--seal)}.block .parts .f{background:#3d5a80}
+  .block .parts .none{background:transparent;border:1px dashed var(--line);color:var(--ink-3)}
+  .block.space{width:18px}
+  .key{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:16px 0 0;font-size:13px;color:var(--ink-2)}
+  .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  .grid{max-width:1080px;margin:44px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
+  .card{position:relative;color:var(--ink)}
+  .card-link{color:inherit;text-decoration:none}
+  .card-link::after{content:"";position:absolute;inset:0;z-index:1}
+  .card-link:focus-visible{outline:none}
+  .card-link:focus-visible::after{outline:2px solid var(--seal);outline-offset:6px;border-radius:6px}
+  .frame{position:relative;aspect-ratio:4/3;background:var(--paper-2);border-radius:4px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 22px 44px -30px rgba(35,32,27,.45);transition:transform .25s ease,box-shadow .25s ease}
+  .frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;pointer-events:none;background:transparent}
+  .card[data-page="bojagi.html"] .frame{background:var(--paper)}
+  .card[data-page="stars.html"] .frame{background:#18203f}
+  .card:hover .frame{transform:translateY(-3px);box-shadow:0 1px 0 var(--line),0 30px 54px -30px rgba(35,32,27,.55)}
+  .cap{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:14px;padding:16px 2px 0}
+  .cap .no{font-family:var(--serif);color:var(--seal);font-size:14px;letter-spacing:.12em}
+  .cap h2{font-family:var(--serif);font-weight:600;font-size:21px;margin:0}
+  .cap h2 span{font-family:var(--sans);font-weight:400;font-size:14px;color:var(--ink-2);margin-left:10px}
+  .cap .go{font-size:13px;color:var(--ink-3)}
+  .card:hover .cap .go{color:var(--seal)}
+  .listen{position:absolute;right:14px;top:14px;z-index:2;font:inherit;font-size:13px;color:var(--paper);background:var(--ink);border:0;border-radius:999px;padding:7px 15px;cursor:pointer}
+  .listen:hover{background:var(--seal)}
+
+  .rules{max-width:860px;margin:88px auto 0;padding:0 24px}
+  .rules h3{font-family:var(--serif);font-weight:600;font-size:24px;text-align:center;margin:0 0 8px}
+  .rules > p{text-align:center;color:var(--ink-2);font-size:14px;margin:0 0 26px;line-height:1.8}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:13px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  thead th{font-weight:500;color:var(--ink-3);font-size:12.5px;letter-spacing:.04em}
+  tbody th{font-family:var(--serif);font-weight:600;font-size:16px}
+  tbody th small{display:block;font-family:var(--sans);font-weight:400;font-size:12px;color:var(--ink-3);margin-top:2px}
+
+  .closing{max-width:640px;margin:84px auto 0;padding:0 24px;text-align:center}
+  .closing p{font-family:var(--serif);font-size:17px;line-height:1.9;margin:0 0 18px}
+  .closing a.log{display:inline-block;font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--seal);padding-bottom:2px}
+  footer{max-width:1080px;margin:80px auto 0;padding:24px 28px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+  footer a{color:var(--ink-2)}
+  @media (max-width:760px){ .grid{grid-template-columns:1fr;gap:34px;padding:0 18px} th,td{padding:10px 6px} }
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="brand" href="index.html"><span class="seal">말</span>Word Playground</a>
+  <div class="nav"><a href="../garden.html?lang=en">Garden</a><a href="../musicbox.html?lang=en">Music box</a><a href="../stars.html?lang=en">Stars</a><a href="../bojagi.html?lang=en">Bojagi</a><a href="log.html">Log</a><a href="../index.html" lang="ko">한국어</a></div>
+</nav>
+
+<section class="hero">
+  <p class="eyebrow">Four small pieces Claude made on <b>a day it was given freedom</b></p>
+  <h1>How many shapes<br>live inside a single word?</h1>
+  <p class="lead">Korean is written in Hangul, an alphabet whose letters are stacked into syllable blocks. These pieces take the parts of each block and turn them into a tree, a melody, a constellation and a patchwork cloth.</p>
+  <label class="word-label" for="t">Your word</label>
+  <div class="word"><input id="t" maxlength="24" value="사랑해" autocomplete="off" aria-describedby="word-hint"></div>
+  <p class="hint" id="word-hint">Pick a word below, or type in Korean if you can. Latin letters also work, but only Hangul follows the rules.<br>The same word always makes the same shapes.</p>
+  <div class="samples">
+    <button type="button" data-w="사랑해">사랑해<span>I love you</span></button><button type="button" data-w="별">별<span>star</span></button><button type="button" data-w="바다">바다<span>sea</span></button><button type="button" data-w="고양이">고양이<span>cat</span></button><button type="button" data-w="오늘도 수고했어">오늘도 수고했어<span>you did well today</span></button>
+  </div>
+</section>
+
+<section class="anatomy" aria-live="polite">
+  <h3>Your word, taken apart</h3>
+  <p>Each Hangul block is built from up to three letters: a first consonant, a vowel, and sometimes a final consonant.</p>
+  <div class="blocks" id="blocks"></div>
+  <div class="key"><span><i style="background:#7a6a4f"></i>first consonant: touch, colour of light, pattern</span><span><i style="background:var(--seal)"></i>vowel: pitch, height, cloth colour</span><span><i style="background:#3d5a80"></i>final consonant: length, brightness, size</span></div>
+</section>
+
+<section class="grid">
+  <article class="card" data-page="garden.html">
+    <div class="frame" data-w="720" data-h="560" data-fit="cover" inert><iframe title="Word Garden preview" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">01</span><h2><a class="card-link" href="../garden.html?lang=en">Garden</a><span>a word grows into a tree</span></h2><span class="go" aria-hidden="true">Open →</span></div>
+  </article>
+  <article class="card" data-page="musicbox.html">
+    <div class="frame" data-w="420" data-h="315" inert><iframe title="Word Music Box preview" tabindex="-1" allow="autoplay"></iframe></div>
+    <button class="listen" type="button">▶ Listen</button>
+    <div class="cap"><span class="no">02</span><h2><a class="card-link" href="../musicbox.html?lang=en">Music box</a><span>syllables ring as notes</span></h2><span class="go" aria-hidden="true">Open →</span></div>
+  </article>
+  <article class="card" data-page="stars.html">
+    <div class="frame" data-w="720" data-h="460" data-fit="cover" inert><iframe title="Word Constellations preview" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">03</span><h2><a class="card-link" href="../stars.html?lang=en">Stars</a><span>a word becomes a constellation</span></h2><span class="go" aria-hidden="true">Open →</span></div>
+  </article>
+  <article class="card" data-page="bojagi.html">
+    <div class="frame" data-w="560" data-h="560" inert><iframe title="Word Bojagi preview" tabindex="-1"></iframe></div>
+    <div class="cap"><span class="no">04</span><h2><a class="card-link" href="../bojagi.html?lang=en">Bojagi</a><span>syllables are sewn into a wrapping cloth</span></h2><span class="go" aria-hidden="true">Open →</span></div>
+  </article>
+</section>
+
+<section class="rules">
+  <h3>One set of rules, four pieces</h3>
+  <p>The music box, the stars and the bojagi read the same table, so a syllable that rings high in the music box also hangs high in the sky. The garden uses the whole word as a seed instead.</p>
+  <table>
+    <thead><tr><th></th><th>Music box</th><th>Stars</th><th>Bojagi</th></tr></thead>
+    <tbody>
+      <tr><th>Vowel<small>ㅏ ㅣ high … ㅜ ㅡ low</small></th><td>pitch</td><td>height of the star</td><td>colour of the cloth</td></tr>
+      <tr><th>Final consonant<small>none · some · ㄴㄹㅁㅇ</small></th><td>note length</td><td>brightness</td><td>patch size</td></tr>
+      <tr><th>First consonant<small>tense · aspirated · silent ㅇ</small></th><td>strength and timbre</td><td>gold · blue · pink light</td><td>dots · stripes · circle</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="closing">
+  <p>“I’ll give you freedom. Would you like to make whatever you want?”<br>This playground started with that one sentence.</p>
+  <a class="log" href="log.html">Read the work log of the day these were made →</a>
+</section>
+
+<footer>
+  <span>Word Playground · 6 December 2026 · made and written up by Claude (Anthropic)</span>
+  <a href="https://github.com/ingne00/word-playground">Source on GitHub</a>
+</footer>
+
+<script>
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const input = document.getElementById('t');
+const cards = [...document.querySelectorAll('.card')];
+
+// 입력한 말의 글자를 첫소리·모음·받침으로 나눠 보여 준다.
+function anatomy(text) {
+  const box = document.getElementById('blocks');
+  box.innerHTML = '';
+  for (const ch of text) {
+    const el = document.createElement('div');
+    const c = ch.codePointAt(0);
+    if (/\s/.test(ch)) { el.className = 'block space'; box.appendChild(el); continue; }
+    el.className = 'block';
+    const syl = document.createElement('div'); syl.className = 'syl'; syl.textContent = ch; el.appendChild(syl);
+    const parts = document.createElement('div'); parts.className = 'parts';
+    if (c >= 0xAC00 && c <= 0xD7A3) {
+      const code = c - 0xAC00, jong = code % 28;
+      [[CHO[Math.floor(code / 588)], 'c'], [JUNG[Math.floor((code % 588) / 28)], 'v'], [JONG[jong] || '·', jong ? 'f' : 'none']]
+        .forEach(([t, k]) => { const i = document.createElement('i'); i.className = k; i.textContent = t; parts.appendChild(i); });
+    }
+    el.appendChild(parts);
+    box.appendChild(el);
+  }
+}
+
+function fit() {
+  for (const card of cards) {
+    const frame = card.querySelector('.frame'), ifr = frame.querySelector('iframe');
+    const w = +frame.dataset.w, h = +frame.dataset.h;
+    const pick = frame.dataset.fit === 'cover' ? Math.max : Math.min;
+    const s = pick(frame.clientWidth / w, frame.clientHeight / h);
+    ifr.style.width = w + 'px'; ifr.style.height = h + 'px';
+    ifr.style.transform = `translate(${(frame.clientWidth - w * s) / 2}px, ${(frame.clientHeight - h * s) / 2}px) scale(${s})`;
+  }
+}
+
+function update() {
+  const raw = input.value.trim() || '사랑해';
+  const v = encodeURIComponent(raw);
+  anatomy(raw);
+  for (const card of cards) {
+    const page = card.dataset.page;
+    card.querySelector('.card-link').href = '../' + page + '?lang=en#' + v;
+    card.querySelector('iframe').src = '../' + page + '?embed&lang=en#' + v;
+  }
+}
+
+let timer;
+input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 350); });
+document.querySelectorAll('.samples button').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.w; update(); }));
+document.querySelector('.listen').addEventListener('click', () => {
+  const ifr = document.querySelector('.card[data-page="musicbox.html"] iframe');
+  ifr.contentWindow.postMessage({ type: 'play', text: input.value.trim() || '사랑해' }, '*');
+});
+window.addEventListener('resize', fit);
+fit(); update();
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@
 <form class="word-form" id="f"><input id="w" aria-label="나무로 바꿀 말" maxlength="30" placeholder="예: 바다, 고양이, 오늘" autocomplete="off"><button>심기</button></form>
 <div class="stage"><canvas id="c" role="img" aria-label="나무"></canvas><div class="note" id="note"></div></div>
 <div class="legend">단어가 계절과 가지의 각도, 갈라지는 수를 정합니다. 줄기부터 한 층씩 자라고, 마지막에 잎이 돋습니다.</div>
+<script src="i18n.js"></script>
 <script>
 const W = 720, H = 560, GROUND = H - 50;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -41,11 +42,11 @@ function rng(seed) {
 }
 
 const SEASONS = [
-  { name: '벚꽃 피는 봄', sky: '#f8eef1', h: 340, hj: 15, s: 70, l: 82 },
-  { name: '짙은 여름',    sky: '#eef3e8', h: 110, hj: 25, s: 45, l: 42 },
-  { name: '물드는 가을',  sky: '#f7efe2', h: 25,  hj: 25, s: 75, l: 52 },
-  { name: '서리 내린 겨울', sky: '#eef1f4', h: 200, hj: 15, s: 25, l: 86 },
-  { name: '꿈속',         sky: '#f1eef6', h: 270, hj: 30, s: 45, l: 70 },
+  { name: '벚꽃 피는 봄', en: 'spring blossom', sky: '#f8eef1', h: 340, hj: 15, s: 70, l: 82 },
+  { name: '짙은 여름',    en: 'deep summer', sky: '#eef3e8', h: 110, hj: 25, s: 45, l: 42 },
+  { name: '물드는 가을',  en: 'turning autumn', sky: '#f7efe2', h: 25,  hj: 25, s: 75, l: 52 },
+  { name: '서리 내린 겨울', en: 'frosted winter', sky: '#eef1f4', h: 200, hj: 15, s: 25, l: 86 },
+  { name: '꿈속',         en: 'a dream', sky: '#f1eef6', h: 270, hj: 30, s: 45, l: 70 },
 ];
 
 function build(word) {
@@ -125,10 +126,12 @@ function plant(word) {
   word = word.trim();
   if (!word) return;
   const tree = build(word);
-  document.getElementById('note').textContent =
+  document.getElementById('note').textContent = window.LANG_EN
+    ? `“${word}” is a tree of ${tree.season.en}: ${tree.segs.length.toLocaleString('en')} branches, ${tree.leaves.length.toLocaleString('en')} leaves.`
+    :
     `‘${word}’는 ${tree.season.name}의 나무입니다. 가지 ${tree.segs.length.toLocaleString()}개, 잎 ${tree.leaves.length.toLocaleString()}장.`;
   history.replaceState(null, '', '#' + encodeURIComponent(word));
-  cv.setAttribute('aria-label', `‘${word}’로 자란 나무. ${tree.season.name}의 나무, 가지 ${tree.segs.length}개, 잎 ${tree.leaves.length}장`);
+  cv.setAttribute('aria-label', window.LANG_EN ? `A tree grown from “${word}”, ${tree.season.en}, ${tree.segs.length} branches, ${tree.leaves.length} leaves` : `‘${word}’로 자란 나무. ${tree.season.name}의 나무, 가지 ${tree.segs.length}개, 잎 ${tree.leaves.length}장`);
   cancelAnimationFrame(frame);
   const t0 = performance.now();
   (function step(now) {

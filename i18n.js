@@ -1,0 +1,53 @@
+// ?lang=en 이면 작품 페이지의 문구를 영어로 바꾼다. 그리기 코드는 window.LANG_EN 을 보고 캔버스 글자만 바꾼다.
+(function () {
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
+  window.LANG_EN = en;
+  if (!en) return;
+  document.documentElement.lang = 'en';
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const T = {
+    'garden.html': {
+      title: 'Word Garden', no: '01 · Garden',
+      lead: 'Plant a word and it grows a tree of its own.<br>The same word always grows the same tree.',
+      buttons: ['Plant'], ph: 'e.g. 별, 바다, 고양이',
+      legend: 'The word decides the season, the angle of the branches and how often they split. The tree grows layer by layer from the trunk, and the leaves come last.',
+    },
+    'musicbox.html': {
+      title: 'Word Music Box', no: '02 · Music box',
+      lead: 'Type a sentence and each Hangul syllable becomes a note.<br>The vowel sets the pitch, the first consonant the touch, the final consonant the length.',
+      buttons: ['Play', 'Stop'], ph: 'e.g. 오늘도 수고했어',
+      legend: '<b>Vowel</b> ㅏ·ㅑ·ㅣ ring high and bright, ㅓ·ㅗ sit in the middle, ㅜ·ㅡ ring low.<br><b>First consonant</b> tense ones (ㄲㄸㅃㅆㅉ) strike hard, aspirated ones (ㅊㅋㅌㅍㅎ) sound sharp, silent ㅇ is softest.<br><b>Final consonant</b> makes the note longer; ㄴ·ㄹ·ㅁ·ㅇ linger longest. A space is a rest.',
+    },
+    'stars.html': {
+      title: 'Word Constellations', no: '03 · Stars',
+      lead: 'Each syllable becomes a star,<br>and the stars of one word join into a constellation.',
+      buttons: ['Launch'], ph: 'e.g. 오늘도 수고했어',
+      legend: '<b>Vowel</b> height of the star (ㅏ·ㅣ high, ㅜ·ㅡ low) · <b>Final consonant</b> brightness (ㄴ·ㄹ·ㅁ·ㅇ brightest)<br><b>First consonant</b> starlight: tense is gold, aspirated is blue, silent ㅇ is pink. Each space starts a new constellation.',
+    },
+    'bojagi.html': {
+      title: 'Word Bojagi', no: '04 · Bojagi',
+      lead: 'Each syllable becomes a scrap of cloth, sewn into one bojagi,<br>the Korean patchwork wrapping cloth.',
+      buttons: ['Sew'], ph: 'e.g. 오늘도 수고했어',
+      legend: '<b>Vowel</b> colour of the cloth · <b>Final consonant</b> size of the patch (ㄴ·ㄹ·ㅁ·ㅇ largest)<br><b>First consonant</b> pattern: tense is dotted, aspirated is striped, silent ㅇ is a circle.',
+    },
+  }[page];
+  if (!T) return;
+  const $ = s => document.querySelector(s);
+  document.title = T.title;
+  $('.brand').lastChild.textContent = 'Word Playground';
+  $('.brand').href = 'en/index.html';
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'log.html': 'Log' };
+  document.querySelectorAll('.nav a').forEach(a => {
+    const h = a.getAttribute('href');
+    a.textContent = names[h] || a.textContent;
+    a.href = h === 'log.html' ? 'en/log.html' : h + '?lang=en';
+  });
+  $('.page-head .no').textContent = T.no;
+  $('.page-head h1').textContent = T.title;
+  $('.page-head p').innerHTML = T.lead;
+  document.querySelectorAll('.word-form button').forEach((b, i) => { if (T.buttons[i]) b.textContent = T.buttons[i]; });
+  const input = $('.word-form input');
+  input.placeholder = T.ph;
+  input.setAttribute('aria-label', 'Words to turn into ' + T.title.replace('Word ', '').toLowerCase());
+  $('.legend').innerHTML = T.legend;
+})();
