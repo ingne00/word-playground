@@ -30,13 +30,19 @@
       buttons: ['Sew'], ph: 'e.g. 오늘도 수고했어',
       legend: '<b>Vowel</b> colour of the cloth · <b>Final consonant</b> size of the patch (ㄴ·ㄹ·ㅁ·ㅇ largest)<br><b>First consonant</b> pattern: tense is dotted, aspirated is striped, silent ㅇ is a circle.',
     },
+    'poster.html': {
+      title: 'One Sheet', no: '05 · One sheet',
+      lead: 'Gather the tree, the tune, the stars and the bojagi of one word<br>into a single picture you can save.',
+      buttons: ['Make'], ph: 'e.g. 사랑해',
+      legend: 'The four pieces are loaded out of sight, and the last frame each one draws is copied onto one sheet.<br>The saved picture is 1080 × 1350, the portrait size Instagram uses.',
+    },
   }[page];
   if (!T) return;
   const $ = s => document.querySelector(s);
   document.title = T.title;
   $('.brand').lastChild.textContent = 'Word Playground';
   $('.brand').href = 'en/index.html';
-  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'log.html': 'Log' };
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'poster.html': 'One sheet', 'log.html': 'Log' };
   document.querySelectorAll('.nav a').forEach(a => {
     const h = a.getAttribute('href');
     a.textContent = names[h] || a.textContent;

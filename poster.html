@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말 한 장</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  #poster{display:block;width:min(540px,92vw);height:auto;border-radius:4px;box-shadow:0 1px 0 var(--line),0 22px 48px -26px rgba(35,32,27,.45);background:var(--paper)}
+  .actions{display:flex;gap:10px;justify-content:center;margin:20px 0 0}
+  .actions button,.actions a{font:inherit;font-size:14px;padding:10px 22px;border-radius:999px;cursor:pointer;text-decoration:none}
+  #save{border:0;background:var(--ink);color:var(--paper)}
+  #save:hover{background:var(--seal)}
+  #save[disabled]{opacity:.4;cursor:wait}
+  .status{font-size:13px;color:var(--ink-2);text-align:center;min-height:1.4em;margin:10px 0 0}
+  .sources{position:absolute;left:-10000px;top:0;visibility:hidden}
+  .sources iframe{border:0}
+</style>
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="poster.html" aria-current="page">한 장</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">05 · 한 장</div><h1>말 한 장</h1><p>말 한마디의 나무, 노래, 별자리, 보자기를<br>한 장의 그림으로 모아 내려받습니다.</p></header>
+<form class="word-form" id="f"><input id="t" maxlength="16" placeholder="예: 오늘도 수고했어" autocomplete="off" aria-label="한 장으로 만들 말"><button>만들기</button></form>
+<div class="stage">
+  <canvas id="poster" width="1080" height="1350" role="img" aria-label="말 한 장 포스터"></canvas>
+  <div class="actions"><button id="save" type="button" disabled>그림 저장</button></div>
+  <p class="status" id="status" aria-live="polite"></p>
+</div>
+<div class="legend">네 작품 페이지를 보이지 않게 불러와, 각 작품이 그린 마지막 장면을 한 장에 옮겨 담습니다.<br>저장한 그림은 인스타그램 세로 비율(1080×1350)입니다.</div>
+<script src="i18n.js"></script>
+<div class="sources" aria-hidden="true">
+  <iframe id="s-garden" width="720" height="560" tabindex="-1"></iframe>
+  <iframe id="s-music" width="420" height="315" tabindex="-1"></iframe>
+  <iframe id="s-stars" width="720" height="460" tabindex="-1"></iframe>
+  <iframe id="s-bojagi" width="560" height="560" tabindex="-1"></iframe>
+</div>
+<script>
+const W = 1080, H = 1350, M = 72;
+const INK = '#23201b', INK2 = '#5c554b', PAPER = '#f3ede2', PAPER2 = '#fbf8f1', SEAL = '#b5432a', LINE = '#ddd3c3';
+const SERIF = '"Noto Serif KR", "Batang", serif', SANS = '"Pretendard", "Malgun Gothic", sans-serif';
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+const cv = document.getElementById('poster'), ctx = cv.getContext('2d');
+const status = msg => document.getElementById('status').textContent = msg;
+let current = '';
+const EN = window.LANG_EN;
+const TX = EN
+  ? { brand: 'Word Playground', sheet: 'One sheet', labels: [['01 Garden', 'a tree'], ['02 Music box', 'syllables as notes'], ['03 Stars', 'words as constellations'], ['04 Bojagi', 'syllables as cloth']], foot: 'The same word always makes the same shapes', loading: 'Loading the four pieces…', fail: 'Could not make the picture: ', save: 'Save picture', file: 'one-sheet' }
+  : { brand: '말의 놀이터', sheet: '말 한 장', labels: [['01 정원', '나무 한 그루'], ['02 오르골', '글자가 음으로'], ['03 별자리', '단어가 별자리로'], ['04 조각보', '글자가 천 조각으로']], foot: '같은 말은 언제나 같은 모양이 됩니다', loading: '네 작품을 불러오는 중…', fail: '그림을 만들지 못했습니다: ', save: '그림 저장', file: '말한장' };
+document.getElementById('save').textContent = TX.save;
+
+// 작품 페이지를 숨은 iframe으로 불러오고, 그 페이지의 함수가 준비될 때까지 기다린다.
+function load(id, page, word, ready) {
+  return new Promise((resolve, reject) => {
+    const f = document.getElementById(id);
+    const timeout = setTimeout(() => reject(new Error(page + ' 불러오기 시간 초과')), 15000);
+    f.onload = () => {
+      const tick = () => {
+        let w;
+        try { w = f.contentWindow; if (!ready(w)) throw 0; } catch (e) { return setTimeout(tick, 50); }
+        clearTimeout(timeout); resolve(w);
+      };
+      tick();
+    };
+    f.src = page + '?embed' + (EN ? '&lang=en' : '') + '&v=' + Date.now() + '#' + encodeURIComponent(word);
+  });
+}
+
+// 그림을 칸에 꽉 차게(가장자리는 잘라) 옮긴다.
+function cover(src, x, y, w, h) {
+  const s = Math.max(w / src.width, h / src.height);
+  const sw = w / s, sh = h / s;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+function contain(src, x, y, w, h, bg) {
+  ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+  const s = Math.min(w / src.width, h / src.height);
+  ctx.drawImage(src, x + (w - src.width * s) / 2, y + (h - src.height * s) / 2, src.width * s, src.height * s);
+}
+
+// 오르골은 캔버스가 없어서, 오르골 페이지의 toNote 규칙으로 악보를 직접 그린다.
+function score(toNote, word, x, y, w, h) {
+  ctx.fillStyle = PAPER2; ctx.fillRect(x, y, w, h);
+  const notes = [...word].map(toNote);
+  const units = notes.reduce((n, o) => n + (o.rest ? 0.5 : 1), 0);
+  const step = Math.min(56, (w - 60) / Math.max(1, units));
+  let cx = x + (w - step * units) / 2 + step / 2;
+  const base = y + h - 70;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (const n of notes) {
+    if (n.rest) { cx += step * 0.5; continue; }
+    const len = 16 + n.beats * 16, top = base - 24 - n.degree * 24 - len;
+    ctx.fillStyle = `hsl(${200 - n.degree * 17}, ${n.bright ? 70 : 50}%, ${75 - n.vel * 25}%)`;
+    const bw = Math.min(30, step * 0.7);
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, top, bw, len, bw / 2); ctx.fill();
+    ctx.fillStyle = INK2; ctx.font = `22px ${SERIF}`;
+    ctx.fillText(n.ch, cx, y + h - 30);
+    cx += step;
+  }
+}
+
+function fitFont(text, weight, max, min, width, family) {
+  let size = max;
+  do { ctx.font = `${weight} ${size}px ${family}`; if (ctx.measureText(text).width <= width) break; size -= 2; } while (size > min);
+  return size;
+}
+
+function parts(word) {
+  return [...word].filter(ch => !/\s/.test(ch)).slice(0, 8).map(ch => {
+    const c = ch.codePointAt(0);
+    if (c < 0xAC00 || c > 0xD7A3) return ch;
+    const code = c - 0xAC00;
+    return [CHO[Math.floor(code / 588)], JUNG[Math.floor((code % 588) / 28)], JONG[code % 28]].filter(Boolean).join('·');
+  }).join('   ');
+}
+
+async function make(word) {
+  word = word.trim();
+  if (!word) return;
+  current = word;
+  document.getElementById('save').disabled = true;
+  status(TX.loading);
+  history.replaceState(null, '', '#' + encodeURIComponent(word));
+  try {
+    const [g, m, s, b] = await Promise.all([
+      load('s-garden', 'garden.html', word, w => typeof w.build === 'function' && typeof w.draw === 'function'),
+      load('s-music', 'musicbox.html', word, w => typeof w.toNote === 'function'),
+      load('s-stars', 'stars.html', word, w => typeof w.build === 'function' && typeof w.draw === 'function'),
+      load('s-bojagi', 'bojagi.html', word, w => typeof w.sew === 'function'),
+    ]);
+    if (word !== current) return;
+    await document.fonts.load(`600 84px ${SERIF}`); await document.fonts.load(`22px ${SERIF}`);
+
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    // 머리: 낙관과 이름
+    ctx.save(); ctx.translate(M + 20, 78); ctx.rotate(-4 * Math.PI / 180);
+    ctx.fillStyle = SEAL; ctx.beginPath(); ctx.roundRect(-20, -20, 40, 40, 6); ctx.fill();
+    ctx.fillStyle = '#fff8ef'; ctx.font = `700 22px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('말', 0, 1);
+    ctx.restore();
+    ctx.fillStyle = INK; ctx.font = `600 24px ${SERIF}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(TX.brand, M + 54, 79);
+    ctx.fillStyle = INK2; ctx.font = `20px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(TX.sheet, W - M, 79);
+
+    // 말
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    fitFont(word, 600, 92, 40, W - M * 2, SERIF); ctx.fillText(word, W / 2, 230);
+    ctx.fillStyle = SEAL; ctx.font = `22px ${SANS}`; ctx.fillText(parts(word), W / 2, 278);
+
+    // 네 칸
+    const cw = (W - M * 2 - 24) / 2, ch = 400, r1 = 322, r2 = r1 + ch + 62;
+    const gc = g.document.getElementById('c'); g.draw(g.build(word), 99); cover(gc, M, r1, cw, ch);
+    score(m.toNote, word, M + cw + 24, r1, cw, ch);
+    const sc = s.document.getElementById('c'); s.draw(s.build(word), 99);
+    // 별자리는 자르면 가장자리 별이 잘리므로 줄여서 담고, 남는 위·아래는 하늘 그림의 끝 색으로 채운다
+    ctx.fillStyle = '#0e1430'; ctx.fillRect(M, r2, cw, ch / 2);
+    ctx.fillStyle = '#27304f'; ctx.fillRect(M, r2 + ch / 2, cw, ch / 2);
+    const ss = Math.min(cw / sc.width, ch / sc.height);
+    ctx.drawImage(sc, M, r2 + (ch - sc.height * ss) / 2, sc.width * ss, sc.height * ss);
+    contain(b.document.getElementById('c'), M + cw + 24, r2, cw, ch, PAPER);
+
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+    [[M, r1], [M + cw + 24, r1], [M, r2], [M + cw + 24, r2]].forEach(([x, y]) => ctx.strokeRect(x + .5, y + .5, cw - 1, ch - 1));
+    const labels = TX.labels;
+    [[M, r1], [M + cw + 24, r1], [M, r2], [M + cw + 24, r2]].forEach(([x, y], i) => {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = SEAL; ctx.font = `20px ${SERIF}`; ctx.fillText(labels[i][0].slice(0, 2), x, y + ch + 36);
+      ctx.fillStyle = INK; ctx.font = `600 22px ${SERIF}`; ctx.fillText(labels[i][0].slice(3), x + 34, y + ch + 36);
+      const lw = ctx.measureText(labels[i][0].slice(3)).width;
+      ctx.fillStyle = INK2; ctx.font = `18px ${SANS}`; ctx.fillText(labels[i][1], x + 34 + lw + 12, y + ch + 36);
+    });
+
+    // 꼬리
+    ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(M, H - 78); ctx.lineTo(W - M, H - 78); ctx.stroke();
+    ctx.fillStyle = INK2; ctx.font = `18px ${SANS}`; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.fillText(TX.foot, M, H - 44);
+    ctx.textAlign = 'right'; ctx.fillText('ingne00.github.io/word-playground', W - M, H - 44);
+
+    cv.setAttribute('aria-label', `‘${word}’의 나무, 악보, 별자리, 조각보를 한 장에 담은 포스터`);
+    document.getElementById('save').disabled = false;
+    status('');
+  } catch (e) {
+    status(TX.fail + e.message);
+  }
+}
+
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); make(document.getElementById('t').value); });
+document.getElementById('save').addEventListener('click', () => {
+  cv.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${TX.file}-${current}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+});
+const first = decodeURIComponent(location.hash.slice(1)) || '오늘도 수고했어';
+document.getElementById('t').value = first;
+make(first);
+</script>
+</body>
+</html>

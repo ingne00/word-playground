@@ -19,6 +19,8 @@
   .samples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
   .samples button{font:inherit;font-size:13px;color:var(--ink-2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
   .samples button:hover{color:var(--ink);border-color:var(--ink-2)}
+  .to-poster{margin:18px 0 0;font-size:14px}
+  .to-poster a{color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--seal);padding-bottom:2px}
 
   .grid{max-width:1080px;margin:44px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
   .card{position:relative;color:var(--ink)}
@@ -61,7 +63,7 @@
 <body>
 <nav class="topbar">
   <a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a>
-  <div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="log.html">일지</a><a href="en/index.html" lang="en">English</a></div>
+  <div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="poster.html">한 장</a><a href="log.html">일지</a><a href="en/index.html" lang="en">English</a></div>
 </nav>
 
 <section class="hero">
@@ -73,6 +75,7 @@
   <div class="samples">
     <button type="button">오늘도 수고했어</button><button type="button">반짝반짝 작은 별</button><button type="button">고양이</button><button type="button">사랑해</button><button type="button">바다</button>
   </div>
+  <p class="to-poster"><a id="to-poster" href="poster.html">이 말을 그림 한 장으로 저장하기 →</a></p>
 </section>
 
 <section class="grid">
@@ -136,6 +139,7 @@ function fit() {
 
 function update() {
   const v = encodeURIComponent(input.value.trim() || '오늘도 수고했어');
+  document.getElementById('to-poster').href = 'poster.html#' + v;
   for (const card of cards) {
     const page = card.dataset.page, ifr = card.querySelector('iframe');
     card.querySelector('.card-link').href = page + '#' + v;
