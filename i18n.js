@@ -42,13 +42,19 @@
       buttons: ['Stamp'], ph: 'e.g. 홍길동, 바다',
       legend: 'As on old seals, the characters read <b>down the right column first</b>, then the left. Three syllables get a fourth, 印 (seal), to fill the square.<br><b>Final consonants</b> set the border width, <b>tense and aspirated consonants</b> add wear, and the <b>vowels</b> set the tilt.',
     },
+    'duet.html': {
+      title: 'Word Duet', no: '07 · Duet',
+      lead: 'Two names, or two lines spoken to each other, sing at the same time.<br>The upper voice sings as in the music box; the lower voice sings an octave below.',
+      buttons: [], ph: '',
+      legend: 'The rules are the same as in the <a href="musicbox.html?lang=en">music box</a>: the vowel sets the pitch, the first consonant the touch, the final consonant the length.<br>Only the five notes of the pentatonic scale are used, so the two voices never clash.',
+    },
   }[page];
   if (!T) return;
   const $ = s => document.querySelector(s);
   document.title = T.title;
   $('.brand').lastChild.textContent = 'Word Playground';
   $('.brand').href = 'en/index.html';
-  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'poster.html': 'One sheet', 'log.html': 'Log' };
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'duet.html': 'Duet', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'poster.html': 'One sheet', 'log.html': 'Log' };
   document.querySelectorAll('.nav a').forEach(a => {
     const h = a.getAttribute('href');
     a.textContent = names[h] || a.textContent;
@@ -59,7 +65,7 @@
   $('.page-head p').innerHTML = T.lead;
   document.querySelectorAll('.word-form button').forEach((b, i) => { if (T.buttons[i]) b.textContent = T.buttons[i]; });
   const input = $('.word-form input');
-  input.placeholder = T.ph;
-  input.setAttribute('aria-label', 'Words to turn into ' + T.title.replace('Word ', '').toLowerCase());
+  if (input) input.placeholder = T.ph;
+  if (input) input.setAttribute('aria-label', 'Words to turn into ' + T.title.replace('Word ', '').toLowerCase());
   $('.legend').innerHTML = T.legend;
 })();

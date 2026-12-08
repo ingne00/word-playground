@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말의 이중창</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="말의 놀이터 · Word Playground">
+<meta property="og:title" content="말의 이중창 · 말의 놀이터">
+<meta property="og:description" content="두 이름, 주고받는 두 문장이 함께 울리는 이중창이 됩니다.">
+<meta property="og:url" content="https://ingne00.github.io/word-playground/duet.html">
+<meta property="og:image" content="https://ingne00.github.io/word-playground/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+<style>
+  .duet-form{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:end;max-width:520px;margin:22px auto 10px;padding:0 20px}
+  .duet-form label{font-size:13px;color:var(--seal);letter-spacing:.08em;padding-bottom:10px;white-space:nowrap}
+  .duet-form input{font-family:var(--serif);font-size:20px;padding:8px 2px;border:0;border-bottom:1.5px solid var(--ink);background:transparent;outline:none;color:var(--ink);width:100%}
+  .duet-form input:focus{border-bottom-color:var(--seal)}
+  .duet-buttons{display:flex;gap:10px;justify-content:center;margin:16px 0 24px}
+  .duet-buttons button{font:inherit;font-size:14px;padding:10px 22px;border-radius:999px;cursor:pointer}
+  #play{border:0;background:var(--ink);color:var(--paper)}
+  #play:hover{background:var(--seal)}
+  #stop{background:transparent;color:var(--ink-2);border:1px solid var(--line)}
+  .score{width:min(860px,100%);overflow-x:auto;background:var(--paper-2);border-radius:4px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(35,32,27,.35)}
+  .track{position:relative;height:300px}
+  .lane{position:absolute;left:0;right:0;height:140px}
+  .lane.a{top:6px}.lane.b{top:150px;border-top:1px dashed var(--line)}
+  .n{position:absolute;bottom:22px;display:flex;flex-direction:column;align-items:center}
+  .n i{display:block;border-radius:10px;transition:transform .15s,filter .15s}
+  .n span{position:absolute;bottom:-20px;font-family:var(--serif);font-size:13px;color:var(--ink-2);white-space:nowrap}
+  .n.on i{transform:scale(1.35);filter:brightness(1.1) drop-shadow(0 0 6px rgba(0,0,0,.25))}
+  .n.on span{color:var(--seal);font-weight:700}
+  .lane-name{position:absolute;left:10px;top:6px;font-size:12px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="duet.html" aria-current="page">이중창</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="seal.html">낙관</a><a href="poster.html">한 장</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">07 · 이중창</div><h1>말의 이중창</h1><p>두 이름, 주고받는 두 문장이 함께 울리면 이중창이 됩니다.<br>위 목소리는 오르골 그대로, 아래 목소리는 한 옥타브 낮게 노래합니다.</p></header>
+<form class="duet-form" id="f">
+  <label for="a">위 목소리</label><input id="a" maxlength="30" autocomplete="off">
+  <label for="b">아래 목소리</label><input id="b" maxlength="30" autocomplete="off">
+</form>
+<div class="duet-buttons"><button type="button" id="play">함께 부르기</button><button type="button" id="stop">멈춤</button></div>
+<div class="stage"><div class="score"><div class="track" id="track"></div></div></div>
+<div class="legend">규칙은 <a href="musicbox.html">말의 오르골</a>과 같습니다. 모음이 음높이, 첫소리가 세기와 음색, 받침이 길이를 정합니다.<br>도·레·미·솔·라 다섯 음만 쓰기 때문에 두 목소리가 어떻게 겹쳐도 거슬리지 않습니다.</div>
+<script src="i18n.js"></script>
+<script>
+// 말의 오르골과 같은 규칙(musicbox.html의 toNote와 같은 표)
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const TENSE = new Set([1, 4, 8, 10, 13]);
+const ASPIRATED = new Set([14, 15, 16, 17, 18]);
+const SONORANT_JONG = new Set([4, 8, 16, 21]);
+function toNote(ch) {
+  const c = ch.codePointAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const code = c - 0xAC00;
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+    const degree = VOWEL_DEGREE[jung];
+    return { ch, degree, semi: SCALE[degree], beats: jong === 0 ? 1 : SONORANT_JONG.has(jong) ? 2 : 1.5,
+             vel: TENSE.has(cho) ? 1 : cho === 11 ? 0.45 : 0.7, bright: ASPIRATED.has(cho) };
+  }
+  if (/\s/.test(ch)) return { ch, rest: true, beats: 1 };
+  if (/[.!?,…]/.test(ch)) return { ch, rest: true, beats: 2 };
+  const degree = c % SCALE.length;
+  return { ch, degree, semi: SCALE[degree], beats: 0.5, vel: 0.6, bright: false };
+}
+
+const BASE = 261.63, BEAT = 0.26, PX = 34;   // 1박 = 34px
+let audio = null, timers = [];
+
+// 두 문장을 같은 시간축에 놓는다. 각 음은 시작 시각(at)과 목소리 번호(voice)를 가진다.
+function arrange(a, b) {
+  return [a, b].map((text, voice) => {
+    let at = 0;
+    return [...text.trim()].map(toNote).map(n => { const e = { ...n, at, voice }; at += n.beats; return e; });
+  });
+}
+
+function pluck(t, note, octave) {
+  const f = BASE * Math.pow(2, note.semi / 12) * octave;
+  const len = 0.6 + note.beats * 0.5;
+  const out = audio.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.22 * note.vel, t + 0.005);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  out.connect(audio.destination);
+  [[1, 1, 'sine'], [2.0, note.bright ? 0.5 : 0.25, note.bright ? 'triangle' : 'sine'], [4.2, 0.12, 'sine']]
+    .forEach(([mul, amp, type], i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(amp, t);
+      if (i > 0) g.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.35);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + len + 0.05);
+    });
+}
+
+function color(n) {
+  return n.voice === 0
+    ? `hsl(${200 - n.degree * 17}, ${n.bright ? 70 : 50}%, ${75 - n.vel * 25}%)`
+    : `hsl(${18 + n.degree * 3}, ${n.bright ? 72 : 55}%, ${72 - n.vel * 25}%)`;
+}
+
+function render(lanes) {
+  const track = document.getElementById('track');
+  track.innerHTML = '';
+  const total = Math.max(...lanes.map(l => l.length ? l.at(-1).at + l.at(-1).beats : 0));
+  track.style.width = Math.max(track.parentElement.clientWidth, 40 + total * PX + 40) + 'px';
+  const names = window.LANG_EN ? ['upper voice', 'lower voice'] : ['위 목소리', '아래 목소리'];
+  return lanes.map((notes, v) => {
+    const lane = document.createElement('div');
+    lane.className = 'lane ' + (v ? 'b' : 'a');
+    lane.innerHTML = `<span class="lane-name">${names[v]}</span>`;
+    track.appendChild(lane);
+    return notes.map(n => {
+      const el = document.createElement('div');
+      el.className = 'n';
+      el.style.left = (40 + n.at * PX) + 'px';
+      el.style.width = Math.max(14, n.beats * PX - 4) + 'px';
+      if (!n.rest) {
+        const dot = document.createElement('i');
+        dot.style.width = Math.min(20, n.beats * PX - 6) + 'px';
+        dot.style.height = (8 + n.beats * 8) + 'px';
+        dot.style.marginBottom = (n.degree * 8) + 'px';
+        dot.style.background = color(n);
+        const label = document.createElement('span'); label.textContent = n.ch;
+        el.append(dot, label);
+      }
+      lane.appendChild(el);
+      return el;
+    });
+  });
+}
+
+function stop() {
+  timers.forEach(clearTimeout); timers = [];
+  document.querySelectorAll('.n.on').forEach(c => c.classList.remove('on'));
+  if (audio) { audio.close(); audio = null; }
+}
+
+function current() {
+  return [document.getElementById('a').value, document.getElementById('b').value];
+}
+
+function show() {
+  const [a, b] = current();
+  const lanes = arrange(a, b);
+  history.replaceState(null, '', location.search + '#' + encodeURIComponent(a.trim()) + '|' + encodeURIComponent(b.trim()));
+  return [lanes, render(lanes)];
+}
+
+function play() {
+  stop();
+  const [lanes, els] = show();
+  audio = new AudioContext();
+  const t0 = audio.currentTime + 0.1;
+  lanes.forEach((notes, v) => notes.forEach((n, i) => {
+    if (!n.rest) pluck(t0 + n.at * BEAT, n, v === 0 ? 1 : 0.5);
+    timers.push(setTimeout(() => els[v][i].classList.add('on'), (0.1 + n.at * BEAT) * 1000));
+    timers.push(setTimeout(() => els[v][i].classList.remove('on'), (0.1 + (n.at + n.beats) * BEAT) * 1000));
+  }));
+}
+
+let timer;
+['a', 'b'].forEach(id => document.getElementById(id).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(show, 300); }));
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); play(); });
+document.getElementById('play').addEventListener('click', play);
+document.getElementById('stop').addEventListener('click', stop);
+if (window.LANG_EN) {
+  document.querySelector('label[for=a]').textContent = 'Upper voice';
+  document.querySelector('label[for=b]').textContent = 'Lower voice';
+  document.getElementById('play').textContent = 'Sing together';
+  document.getElementById('stop').textContent = 'Stop';
+}
+
+const [ha, hb] = location.hash.slice(1).split('|').map(s => decodeURIComponent(s || ''));
+document.getElementById('a').value = ha || '오늘도 수고했어';
+document.getElementById('b').value = hb || '내일도 잘 부탁해';
+show();
+</script>
+</body>
+</html>
