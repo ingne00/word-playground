@@ -74,7 +74,7 @@
 <body>
 <nav class="topbar">
   <a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a>
-  <div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="poster.html">한 장</a><a href="log.html">일지</a><a href="en/index.html" lang="en">English</a></div>
+  <div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="seal.html">낙관</a><a href="poster.html">한 장</a><a href="log.html">일지</a><a href="en/index.html" lang="en">English</a></div>
 </nav>
 
 <section class="hero">
@@ -86,7 +86,7 @@
   <div class="samples">
     <button type="button">오늘도 수고했어</button><button type="button">반짝반짝 작은 별</button><button type="button">고양이</button><button type="button">사랑해</button><button type="button">바다</button>
   </div>
-  <p class="to-poster"><a id="to-poster" href="poster.html">이 말을 그림 한 장으로 저장하기 →</a></p>
+  <p class="to-poster"><a id="to-poster" href="poster.html">이 말을 그림 한 장으로 저장하기 →</a> &nbsp; <a id="to-seal" href="seal.html">이 말로 낙관 찍기 →</a></p>
 </section>
 
 <section class="grid">
@@ -151,6 +151,7 @@ function fit() {
 function update() {
   const v = encodeURIComponent(input.value.trim() || '오늘도 수고했어');
   document.getElementById('to-poster').href = 'poster.html#' + v;
+  document.getElementById('to-seal').href = 'seal.html#' + v;
   for (const card of cards) {
     const page = card.dataset.page, ifr = card.querySelector('iframe');
     card.querySelector('.card-link').href = page + '#' + v;

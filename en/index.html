@@ -91,7 +91,7 @@
 <body>
 <nav class="topbar">
   <a class="brand" href="index.html"><span class="seal">말</span>Word Playground</a>
-  <div class="nav"><a href="../garden.html?lang=en">Garden</a><a href="../musicbox.html?lang=en">Music box</a><a href="../stars.html?lang=en">Stars</a><a href="../bojagi.html?lang=en">Bojagi</a><a href="../poster.html?lang=en">One sheet</a><a href="log.html">Log</a><a href="../index.html" lang="ko">한국어</a></div>
+  <div class="nav"><a href="../garden.html?lang=en">Garden</a><a href="../musicbox.html?lang=en">Music box</a><a href="../stars.html?lang=en">Stars</a><a href="../bojagi.html?lang=en">Bojagi</a><a href="../seal.html?lang=en">Seal</a><a href="../poster.html?lang=en">One sheet</a><a href="log.html">Log</a><a href="../index.html" lang="ko">한국어</a></div>
 </nav>
 
 <section class="hero">
@@ -104,7 +104,7 @@
   <div class="samples">
     <button type="button" data-w="사랑해">사랑해<span>I love you</span></button><button type="button" data-w="별">별<span>star</span></button><button type="button" data-w="바다">바다<span>sea</span></button><button type="button" data-w="고양이">고양이<span>cat</span></button><button type="button" data-w="오늘도 수고했어">오늘도 수고했어<span>you did well today</span></button>
   </div>
-  <p class="to-poster"><a id="to-poster" href="../poster.html?lang=en">Save this word as one picture →</a></p>
+  <p class="to-poster"><a id="to-poster" href="../poster.html?lang=en">Save this word as one picture →</a> &nbsp; <a id="to-seal" href="../seal.html?lang=en">Carve it into a seal →</a></p>
 </section>
 
 <section class="anatomy" aria-live="polite">
@@ -201,6 +201,7 @@ function update() {
   const v = encodeURIComponent(raw);
   anatomy(raw);
   document.getElementById('to-poster').href = '../poster.html?lang=en#' + v;
+  document.getElementById('to-seal').href = '../seal.html?lang=en#' + v;
   for (const card of cards) {
     const page = card.dataset.page;
     card.querySelector('.card-link').href = '../' + page + '?lang=en#' + v;

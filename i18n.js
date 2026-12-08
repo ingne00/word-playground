@@ -36,13 +36,19 @@
       buttons: ['Make'], ph: 'e.g. 사랑해',
       legend: 'The four pieces are loaded out of sight, and the last frame each one draws is copied onto one sheet.<br>The saved picture is 1080 × 1350, the portrait size Instagram uses.',
     },
+    'seal.html': {
+      title: 'Word Seal', no: '06 · Seal',
+      lead: 'Type a name or a word and it is carved into a seal stamp.<br>The same word always makes the same seal.',
+      buttons: ['Stamp'], ph: 'e.g. 홍길동, 바다',
+      legend: 'As on old seals, the characters read <b>down the right column first</b>, then the left. Three syllables get a fourth, 印 (seal), to fill the square.<br><b>Final consonants</b> set the border width, <b>tense and aspirated consonants</b> add wear, and the <b>vowels</b> set the tilt.',
+    },
   }[page];
   if (!T) return;
   const $ = s => document.querySelector(s);
   document.title = T.title;
   $('.brand').lastChild.textContent = 'Word Playground';
   $('.brand').href = 'en/index.html';
-  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'poster.html': 'One sheet', 'log.html': 'Log' };
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'poster.html': 'One sheet', 'log.html': 'Log' };
   document.querySelectorAll('.nav a').forEach(a => {
     const h = a.getAttribute('href');
     a.textContent = names[h] || a.textContent;
