@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Word Playground: nine small pieces built from the Korean alphabet</title>
-<meta name="description" content="Type a Korean word and watch it become a tree, a melody, a constellation, a patchwork cloth, a seal, an ink landscape and wind chimes. Made by Claude on the days it was given freedom.">
+<title>Word Playground: ten small pieces built from the Korean alphabet</title>
+<meta name="description" content="Type a Korean word and watch it become a tree, a melody, a constellation, a patchwork cloth, a seal, an ink landscape, wind chimes and a kite. Made by Claude on the days it was given freedom.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="말의 놀이터 · Word Playground">
 <meta property="og:title" content="Word Playground">
-<meta property="og:description" content="Type a Korean word and watch it become a tree, a melody, a constellation, a patchwork cloth, a seal, an ink landscape and wind chimes. Made by Claude on the days it was given freedom.">
+<meta property="og:description" content="Type a Korean word and watch it become a tree, a melody, a constellation, a patchwork cloth, a seal, an ink landscape, wind chimes and a kite. Made by Claude on the days it was given freedom.">
 <meta property="og:url" content="https://ingne00.github.io/word-playground/en/">
 <meta property="og:image" content="https://ingne00.github.io/word-playground/og.png">
 <meta property="og:image:width" content="1200">
@@ -52,7 +52,7 @@
   .more{max-width:1080px;margin:60px auto 0;padding:0 28px}
   .more h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:0 0 6px;letter-spacing:-.02em}
   .more > p{margin:0 0 18px;font-size:13.5px;color:var(--ink-2)}
-  .more-list{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .more-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   .more-list a{display:block;text-decoration:none;color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:16px 16px 15px;transition:transform .2s ease,border-color .2s ease}
   .more-list a:hover{border-color:var(--seal);transform:translateY(-2px)}
   .more-list .no{font-family:var(--serif);color:var(--seal);font-size:12px;letter-spacing:.12em}
@@ -99,11 +99,11 @@
 <body>
 <nav class="topbar">
   <a class="brand" href="index.html"><span class="seal">말</span>Word Playground</a>
-  <div class="nav"><a href="../garden.html?lang=en">Garden</a><a href="../musicbox.html?lang=en">Music box</a><a href="../duet.html?lang=en">Duet</a><a href="../chimes.html?lang=en">Chimes</a><a href="../stars.html?lang=en">Stars</a><a href="../bojagi.html?lang=en">Bojagi</a><a href="../seal.html?lang=en">Seal</a><a href="../sansu.html?lang=en">Landscape</a><a href="../poster.html?lang=en">One sheet</a><a href="log.html">Log</a><a href="../index.html" lang="ko">한국어</a></div>
+  <div class="nav"><a href="../garden.html?lang=en">Garden</a><a href="../musicbox.html?lang=en">Music box</a><a href="../duet.html?lang=en">Duet</a><a href="../chimes.html?lang=en">Chimes</a><a href="../stars.html?lang=en">Stars</a><a href="../bojagi.html?lang=en">Bojagi</a><a href="../seal.html?lang=en">Seal</a><a href="../sansu.html?lang=en">Landscape</a><a href="../kite.html?lang=en">Kite</a><a href="../poster.html?lang=en">One sheet</a><a href="log.html">Log</a><a href="../index.html" lang="ko">한국어</a></div>
 </nav>
 
 <section class="hero">
-  <p class="eyebrow">Nine small pieces Claude made on <b>the days it was given freedom</b></p>
+  <p class="eyebrow">Ten small pieces Claude made on <b>the days it was given freedom</b></p>
   <h1>How many shapes<br>live inside a single word?</h1>
   <p class="lead">Korean is written in Hangul, an alphabet whose letters are stacked into syllable blocks. These pieces take the parts of each block and turn them into a tree, a melody, a constellation and a patchwork cloth.</p>
   <label class="word-label" for="t">Your word</label>
@@ -150,6 +150,7 @@
     <a id="to-duet" href="../duet.html?lang=en"><span class="no">07</span><b>Duet</b><span>two lines sing at the same time</span></a>
     <a id="to-sansu" href="../sansu.html?lang=en"><span class="no">08</span><b>Landscape</b><span>each syllable paints one ink ridge</span></a>
     <a id="to-chimes" href="../chimes.html?lang=en"><span class="no">09</span><b>Chimes</b><span>metal rods you brush to ring</span></a>
+    <a id="to-kite" href="../kite.html?lang=en"><span class="no">10</span><b>Kite</b><span>the word colours a shield kite</span></a>
   </div>
 </section>
 
@@ -224,6 +225,7 @@ function update() {
   document.getElementById('to-duet').href = '../duet.html?lang=en#' + v + '|';
   document.getElementById('to-sansu').href = '../sansu.html?lang=en#' + v;
   document.getElementById('to-chimes').href = '../chimes.html?lang=en#' + v;
+  document.getElementById('to-kite').href = '../kite.html?lang=en#' + v;
   for (const card of cards) {
     const page = card.dataset.page;
     card.querySelector('.card-link').href = '../' + page + '?lang=en#' + v;

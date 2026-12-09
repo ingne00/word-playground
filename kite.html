@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말의 연</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="말의 놀이터 · Word Playground">
+<meta property="og:title" content="말의 연 · 말의 놀이터">
+<meta property="og:description" content="글자가 차례로 방패연을 물들입니다. 같은 말은 언제나 같은 연이 되어 하늘에 뜹니다.">
+<meta property="og:url" content="https://ingne00.github.io/word-playground/kite.html">
+<meta property="og:image" content="https://ingne00.github.io/word-playground/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+<style>
+  .kite-actions{display:flex;gap:10px;justify-content:center;margin:18px 0 0}
+  .kite-actions button{font:inherit;font-size:14px;padding:9px 20px;border-radius:999px;cursor:pointer;border:0;background:var(--ink);color:var(--paper)}
+  .kite-actions button:hover{background:var(--seal)}
+  body.embed .kite-actions{display:none}
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');</script>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="duet.html">이중창</a><a href="chimes.html">풍경</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="seal.html">낙관</a><a href="sansu.html">산수</a><a href="kite.html" aria-current="page">연</a><a href="poster.html">한 장</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">10 · 연</div><h1>말의 연</h1><p>글자가 차례로 방패연을 물들입니다.<br>같은 말은 언제나 같은 연이 되어 하늘에 뜹니다.</p></header>
+<form class="word-form" id="f"><input id="w" maxlength="16" placeholder="예: 높이 날아라, 설날" autocomplete="off" aria-label="연으로 바꿀 말"><button>띄우기</button></form>
+<div class="stage">
+  <canvas id="c" role="img" aria-label="방패연"></canvas>
+  <div class="kite-actions"><button type="button" id="save">그림 저장</button></div>
+  <div class="note" id="note"></div>
+</div>
+<div class="legend">
+  첫 글자부터 차례로 <b>꼭지 · 머리 · 귀 · 허리 · 치마 · 방구멍 테두리</b>를 물들입니다. 글자가 모자라면 그 자리는 흰 한지로 남습니다.<br>
+  <b>모음</b>이 색을, <b>받침</b>이 칠하는 넓이를, <b>된소리·거센소리</b>가 줄무늬를 정합니다. 여섯 글자를 넘는 글자는 그 수만큼 바람을 세게 합니다.
+</div>
+<script src="i18n.js"></script>
+<script>
+const W = 720, H = 560, KW = 220, KH = 300, HOLE = 40;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+
+// 다른 작품과 같은 모음 높이표(0~10). 높이마다 전통 색 하나.
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const PALETTE = ['#2b2f3a', '#2f4f7f', '#3e6f8e', '#3c7a5a', '#6a8a3a', '#c79a2a', '#d4762c', '#b5432a', '#c4577e', '#7a4f8f', '#e2b93b'];
+const NAMES = ['먹', '쪽빛', '하늘빛', '초록', '연두', '황토', '주황', '다홍', '분홍', '자주', '노랑'];
+const NAMES_EN = ['ink', 'indigo', 'sky blue', 'green', 'leaf green', 'ochre', 'orange', 'vermilion', 'pink', 'purple', 'yellow'];
+const PARTS = ['꼭지', '머리', '귀', '허리', '치마', '방구멍 테두리'];
+const PARTS_EN = ['crown', 'head band', 'ears', 'waist band', 'skirt', 'hole rim'];
+const HARD = new Set([1, 4, 8, 10, 13, 14, 15, 16, 17, 18]);   // 된소리 + 거센소리
+const SONORANT_JONG = new Set([4, 8, 16, 21]);
+
+function build(word) {
+  const chars = [...word.trim()].filter(ch => !/\s|[.,!?…]/.test(ch));
+  const parts = chars.slice(0, 6).map(ch => {
+    const c = ch.codePointAt(0);
+    let degree, jong = 0, cho = 11;
+    if (c >= 0xAC00 && c <= 0xD7A3) {
+      const code = c - 0xAC00;
+      cho = Math.floor(code / 588); degree = VOWEL_DEGREE[Math.floor((code % 588) / 28)]; jong = code % 28;
+    } else degree = c % PALETTE.length;
+    return { ch, degree, color: PALETTE[degree], size: jong === 0 ? 0 : SONORANT_JONG.has(jong) ? 2 : 1, stripes: HARD.has(cho) };
+  });
+  return { word: word.trim(), parts, wind: 1 + Math.max(0, chars.length - 6) * 0.35 };
+}
+
+function paint(p, drawShape) {
+  if (!p) return;
+  ctx.fillStyle = p.color; ctx.beginPath(); drawShape(); ctx.fill();
+  if (p.stripes) {   // 줄무늬: 같은 모양 안에만 흰 사선
+    ctx.save(); ctx.beginPath(); drawShape(); ctx.clip();
+    ctx.strokeStyle = 'rgba(251,248,241,.55)'; ctx.lineWidth = 5;
+    for (let x = -KW; x < KW; x += 14) { ctx.beginPath(); ctx.moveTo(x, -KH / 2); ctx.lineTo(x + KH, KH / 2); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+
+function drawKite(m) {
+  const [crown, head, ears, waist, skirt, rim] = m.parts;
+  const L = -KW / 2, R = KW / 2, T = -KH / 2, B = KH / 2;
+  // 연 몸통: 한지 사각형에서 방구멍만 뚫는다.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L, T, KW, KH); ctx.arc(0, 0, HOLE, 0, Math.PI * 2, true); ctx.clip('evenodd');
+  ctx.fillStyle = '#fbf8f1'; ctx.fillRect(L, T, KW, KH);
+  // 한지 결
+  ctx.strokeStyle = 'rgba(92,85,75,.06)'; ctx.lineWidth = 1;
+  for (let y = T + 6; y < B; y += 7) { ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y + 2); ctx.stroke(); }
+  const sz = p => (p ? p.size : 0);
+  paint(skirt, () => ctx.rect(L, B - (70 + sz(skirt) * 25), KW, 70 + sz(skirt) * 25));
+  paint(waist, () => ctx.rect(L, -9 - sz(waist) * 4, KW, 18 + sz(waist) * 8));
+  paint(head, () => ctx.rect(L, T, KW, 26 + sz(head) * 10));
+  paint(ears, () => { const e = 52 + sz(ears) * 14; ctx.moveTo(L, T); ctx.lineTo(L + e, T); ctx.lineTo(L, T + e); ctx.closePath(); ctx.moveTo(R, T); ctx.lineTo(R - e, T); ctx.lineTo(R, T + e); ctx.closePath(); });
+  paint(rim, () => { ctx.arc(0, 0, HOLE + 10 + sz(rim) * 6, 0, Math.PI * 2); ctx.arc(0, 0, HOLE, 0, Math.PI * 2, true); });
+  if (crown) {   // 꼭지: 받침 없으면 반달, ㄴㄹㅁㅇ이면 보름달, 그 밖이면 겹 동그라미
+    const cy = T + 58, r = 26;
+    if (crown.size === 0) paint(crown, () => ctx.arc(0, cy, r, 0, Math.PI));
+    else if (crown.size === 2) paint(crown, () => ctx.arc(0, cy, r, 0, Math.PI * 2));
+    else paint(crown, () => { ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.arc(0, cy, r - 9, 0, Math.PI * 2, true); ctx.moveTo(10, cy); ctx.arc(0, cy, 10, 0, Math.PI * 2); });
+  }
+  ctx.restore();
+  // 테두리와 대나무 살: 머릿살, 장살(가운데), 허릿살, 꽁숫살(엇갈린 두 살)
+  ctx.strokeStyle = 'rgba(35,32,27,.35)'; ctx.lineWidth = 1; ctx.strokeRect(L, T, KW, KH);
+  ctx.strokeStyle = '#8a6a43'; ctx.lineCap = 'round';
+  [[L, T + 2, R, T + 2, 3], [0, T, 0, B, 2.2], [L, 0, R, 0, 2], [L, T, R, B, 1.6], [R, T, L, B, 1.6]].forEach(([x1, y1, x2, y2, w]) => {
+    ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  });
+}
+
+function draw(m, t) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#dfe6ea'); sky.addColorStop(1, '#f3ede2');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // 먼 구름 두 줄
+  ctx.fillStyle = 'rgba(251,248,241,.7)';
+  [[120 + (t * 6 % 900) - 200, 90, 90], [520 + (t * 4 % 900) - 300, 150, 120]].forEach(([x, y, w]) => {
+    ctx.beginPath(); ctx.ellipse(x, y, w, 14, 0, 0, Math.PI * 2); ctx.ellipse(x + w * 0.4, y - 10, w * 0.5, 14, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  const wind = m.wind;
+  const sway = Math.sin(t * 1.1 * wind) * 0.06 * wind + Math.sin(t * 2.7) * 0.015 * wind;
+  const kx = 440 + Math.sin(t * 0.5 * wind) * 18 * wind, ky = 220 + Math.sin(t * 0.8 * wind + 1) * 12;
+  // 연줄: 목줄 세 가닥이 한 점에 모이고, 거기서 얼레가 있는 왼쪽 아래로 처진다.
+  const knot = { x: kx - 40 * Math.cos(sway), y: ky + 60 };
+  ctx.strokeStyle = 'rgba(35,32,27,.55)'; ctx.lineWidth = 1;
+  [[-KW / 2, -KH / 2], [KW / 2, -KH / 2], [0, 0]].forEach(([px, py]) => {
+    const x = kx + px * Math.cos(sway) - py * Math.sin(sway), y = ky + px * Math.sin(sway) + py * Math.cos(sway);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(knot.x, knot.y); ctx.stroke();
+  });
+  ctx.beginPath(); ctx.moveTo(knot.x, knot.y);
+  ctx.quadraticCurveTo(knot.x - 160, knot.y + 210 + Math.sin(t * 1.3) * 10 / wind, 30, H - 10); ctx.stroke();
+  ctx.save(); ctx.translate(kx, ky); ctx.rotate(sway);
+  drawKite(m);
+  ctx.restore();
+}
+
+let current = '', model = null, t0 = performance.now();
+function fly(word) {
+  word = word.trim();
+  if (!word) return;
+  current = word; model = build(word);
+  const en = window.LANG_EN;
+  const used = model.parts.map((p, i) => en ? `${PARTS_EN[i]} ${NAMES_EN[p.degree]}` : `${PARTS[i]} ${NAMES[p.degree]}`).join(' · ');
+  document.getElementById('note').textContent = used + (model.wind > 1 ? (en ? ` · wind ×${model.wind.toFixed(2)}` : ` · 바람 ${model.wind.toFixed(2)}배`) : '');
+  cv.setAttribute('aria-label', en ? `A Korean shield kite coloured by “${word}”: ${used}` : `‘${word}’로 물들인 방패연: ${used}`);
+  history.replaceState(null, '', location.search + '#' + encodeURIComponent(word));
+}
+function loop(now) { if (model) draw(model, (now - t0) / 1000); requestAnimationFrame(loop); }
+window.build = build; window.draw = draw;
+
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); fly(document.getElementById('w').value); });
+document.getElementById('save').addEventListener('click', () => {
+  cv.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${window.LANG_EN ? 'kite' : '연'}-${current}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+});
+if (window.LANG_EN) document.getElementById('save').textContent = 'Save picture';
+window.addEventListener('hashchange', () => {
+  const v = decodeURIComponent(location.hash.slice(1));
+  if (v && v !== current) { document.getElementById('w').value = v; fly(v); }
+});
+const first = decodeURIComponent(location.hash.slice(1)) || '높이 날아라';
+document.getElementById('w').value = first;
+fly(first);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

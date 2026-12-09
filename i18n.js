@@ -54,6 +54,12 @@
       buttons: ['Hang'], ph: 'e.g. 바람이 분다',
       legend: 'The <b>vowel</b> sets the length and pitch of the rod: the shorter, the higher (the same five notes as the music box).<br>No <b>final consonant</b> rings clear and short, ㄴ·ㄹ·ㅁ·ㅇ ring long, any other sounds dull. <b>Tense and aspirated consonants</b> make the metal brighter.',
     },
+    'kite.html': {
+      title: 'Word Kite', no: '10 · Kite',
+      lead: 'The syllables colour a Korean shield kite, one part at a time.<br>The same word always flies the same kite.',
+      buttons: ['Fly'], ph: 'e.g. 설날',
+      legend: 'From the first syllable on, they colour the <b>crown · head band · ears · waist band · skirt · hole rim</b>. Parts left over stay plain white paper.<br>The <b>vowel</b> sets the colour, the <b>final consonant</b> how much is painted, and <b>tense or aspirated consonants</b> add stripes. Every syllable past the sixth makes the wind stronger.',
+    },
     'sansu.html': {
       title: 'Word Landscape', no: '08 · Landscape',
       lead: 'Each syllable becomes one ridge of mountains.<br>The first syllable is the farthest ridge, the last one the nearest.',
@@ -66,7 +72,7 @@
   document.title = T.title;
   $('.brand').lastChild.textContent = 'Word Playground';
   $('.brand').href = 'en/index.html';
-  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'duet.html': 'Duet', 'chimes.html': 'Chimes', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'sansu.html': 'Landscape', 'poster.html': 'One sheet', 'log.html': 'Log' };
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'duet.html': 'Duet', 'chimes.html': 'Chimes', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'sansu.html': 'Landscape', 'kite.html': 'Kite', 'poster.html': 'One sheet', 'log.html': 'Log' };
   document.querySelectorAll('.nav a').forEach(a => {
     const h = a.getAttribute('href');
     a.textContent = names[h] || a.textContent;
