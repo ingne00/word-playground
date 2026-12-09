@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말의 풍경</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="말의 놀이터 · Word Playground">
+<meta property="og:title" content="말의 풍경 · 말의 놀이터">
+<meta property="og:description" content="글자 하나가 처마 끝 쇠막대 하나가 됩니다. 손으로 스치거나 바람을 불게 해 보세요.">
+<meta property="og:url" content="https://ingne00.github.io/word-playground/chimes.html">
+<meta property="og:image" content="https://ingne00.github.io/word-playground/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+<style>
+  .chime-actions{display:flex;gap:10px;justify-content:center;margin:18px 0 0;flex-wrap:wrap}
+  .chime-actions button{font:inherit;font-size:14px;padding:9px 20px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink-2)}
+  .chime-actions button:hover{color:var(--ink);border-color:var(--ink-2)}
+  .chime-actions button[aria-pressed=true]{border:0;background:var(--ink);color:var(--paper)}
+  #c{touch-action:none;cursor:grab}
+</style>
+</head>
+<body>
+<nav class="topbar"><a class="brand" href="index.html"><span class="seal">말</span>말의 놀이터</a><div class="nav"><a href="garden.html">정원</a><a href="musicbox.html">오르골</a><a href="duet.html">이중창</a><a href="chimes.html" aria-current="page">풍경</a><a href="stars.html">별자리</a><a href="bojagi.html">조각보</a><a href="seal.html">낙관</a><a href="sansu.html">산수</a><a href="poster.html">한 장</a><a href="log.html">일지</a></div></nav>
+<header class="page-head"><div class="no">09 · 풍경</div><h1>말의 풍경</h1><p>글자 하나가 처마 끝 쇠막대 하나가 됩니다.<br>손가락이나 마우스로 스치거나, 바람을 불게 해 보세요.</p></header>
+<form class="word-form" id="f"><input id="w" maxlength="12" placeholder="예: 바람이 분다, 고요" autocomplete="off" aria-label="풍경으로 바꿀 말"><button>매달기</button></form>
+<div class="stage">
+  <canvas id="c" role="img" aria-label="풍경"></canvas>
+  <div class="chime-actions"><button type="button" id="wind" aria-pressed="false">바람 불기</button><button type="button" id="each">하나씩 울리기</button></div>
+  <div class="note" id="note"></div>
+</div>
+<div class="legend">
+  <b>모음</b>이 막대의 길이와 음높이를 정합니다. 짧을수록 높게 웁니다(오르골과 같은 다섯 음).<br>
+  <b>받침</b>이 없으면 맑게 짧게, ㄴ·ㄹ·ㅁ·ㅇ이면 길게 오래, 그 밖의 받침이면 둔탁하게 울립니다. <b>된소리·거센소리</b>는 쇠를 더 밝게 만듭니다.
+</div>
+<script src="i18n.js"></script>
+<script>
+const W = 720, H = 480, BEAM = 70;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const SERIF = '"Noto Serif KR", "Batang", serif';
+
+// 다른 작품과 같은 표
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const VOWEL_DEGREE = [7, 6, 8, 7, 4, 5, 5, 6, 3, 5, 5, 4, 4, 1, 3, 3, 2, 2, 0, 1, 10];
+const TENSE = new Set([1, 4, 8, 10, 13]);
+const ASPIRATED = new Set([14, 15, 16, 17, 18]);
+const SONORANT_JONG = new Set([4, 8, 16, 21]);
+const BASE = 523.25;   // 가운데 도보다 한 옥타브 위(C5): 풍경은 오르골보다 높게 운다
+
+function toChime(ch) {
+  const c = ch.codePointAt(0);
+  let degree, jong = 0, cho = 11;
+  if (c >= 0xAC00 && c <= 0xD7A3) {
+    const code = c - 0xAC00;
+    cho = Math.floor(code / 588); degree = VOWEL_DEGREE[Math.floor((code % 588) / 28)]; jong = code % 28;
+  } else degree = c % SCALE.length;
+  const ring = jong === 0 ? 'clear' : SONORANT_JONG.has(jong) ? 'long' : 'dull';
+  return { ch, degree, semi: SCALE[degree], ring, bright: TENSE.has(cho) || ASPIRATED.has(cho),
+           decay: ring === 'long' ? 4.2 : ring === 'clear' ? 2.2 : 0.9,
+           len: 250 - degree * 16 };
+}
+
+function build(word) {
+  const chars = [...word.trim()].filter(ch => !/\s|[.,!?…]/.test(ch)).slice(0, 12);
+  const n = chars.length, gap = Math.min(56, (W - 120) / Math.max(1, n - 1));
+  const x0 = W / 2 - gap * (n - 1) / 2;
+  return chars.map((ch, i) => ({ ...toChime(ch), x: x0 + i * gap, angle: 0, vel: 0, glow: 0, last: 0 }));
+}
+
+// 쇠막대 소리: 배음이 정수배가 아니라서(1, 2.76, 5.40, 8.93) 종처럼 들린다.
+let audio = null;
+function ensureAudio() { if (!audio) audio = new AudioContext(); if (audio.state === 'suspended') audio.resume(); return audio; }
+function ring(ac, t, ch, strength) {
+  const f = BASE * Math.pow(2, ch.semi / 12);
+  const out = ac.createGain();
+  const peak = 0.16 * Math.min(1, strength) * (ch.ring === 'dull' ? 0.8 : 1);
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + ch.decay);
+  out.connect(ac.destination);
+  const partials = [[1, 1], [2.76, ch.bright ? 0.5 : 0.3], [5.40, ch.bright ? 0.28 : 0.12], [8.93, ch.bright ? 0.12 : 0.04]];
+  partials.forEach(([mul, amp], i) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f * mul;
+    g.gain.setValueAtTime(amp, t);
+    if (i) g.gain.exponentialRampToValueAtTime(0.0001, t + ch.decay / (1 + i * 1.5));   // 높은 배음이 먼저 사라진다
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + ch.decay + 0.05);
+  });
+}
+function strike(ch, strength, push) {
+  const now = performance.now();
+  if (now - ch.last < 120) return;
+  ch.last = now;
+  const ac = ensureAudio();
+  ring(ac, ac.currentTime + 0.005, ch, strength);
+  ch.vel += push * 0.02;
+  ch.glow = 1;
+}
+
+let chimes = [], current = '', windOn = false, windT = 0;
+
+function tubeEnd(ch) {
+  const top = BEAM + 40;
+  return { tx: ch.x, ty: top, bx: ch.x + Math.sin(ch.angle) * ch.len, by: top + Math.cos(ch.angle) * ch.len };
+}
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#f3ede2'; ctx.fillRect(0, 0, W, H);
+  // 처마 나무
+  const beamW = Math.max(200, (chimes.length ? chimes.at(-1).x - chimes[0].x : 0) + 120);
+  const g = ctx.createLinearGradient(0, BEAM - 14, 0, BEAM + 14);
+  g.addColorStop(0, '#7a5a3f'); g.addColorStop(1, '#4e3826');
+  ctx.fillStyle = g; ctx.fillRect(W / 2 - beamW / 2, BEAM - 12, beamW, 22);
+  ctx.fillStyle = '#23201b'; ctx.fillRect(W / 2 - 1, 0, 2, BEAM - 12);
+  // 가운데 추와 물고기 모양 바람판(옛 풍경의 물고기): 막대 뒤에 매단다
+  if (chimes.length) {
+    const fx = W / 2 + Math.sin(windT * 0.9) * (windOn ? 14 : 2), fy = BEAM + 40 + Math.max(...chimes.map(c => c.len)) + 46;
+    ctx.strokeStyle = 'rgba(35,32,27,.7)'; ctx.beginPath(); ctx.moveTo(W / 2, BEAM + 10); ctx.lineTo(fx, fy - 14); ctx.stroke();
+    ctx.fillStyle = '#b5432a';
+    ctx.beginPath(); ctx.ellipse(fx, fy, 9, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(fx, fy + 12); ctx.lineTo(fx - 8, fy + 26); ctx.lineTo(fx + 8, fy + 26); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f3ede2'; ctx.beginPath(); ctx.arc(fx, fy - 7, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  chimes.forEach(ch => {
+    const { tx, ty, bx, by } = tubeEnd(ch);
+    // 줄
+    ctx.strokeStyle = 'rgba(35,32,27,.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ch.x, BEAM + 10); ctx.lineTo(tx, ty); ctx.stroke();
+    // 막대
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(-ch.angle);
+    const w = 16, metal = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    const hue = 40 - ch.degree * 3, light = ch.bright ? 78 : 66;
+    metal.addColorStop(0, `hsl(${hue},14%,${light - 26}%)`);
+    metal.addColorStop(0.35, `hsl(${hue},18%,${light + 14}%)`);
+    metal.addColorStop(0.6, `hsl(${hue},14%,${light - 6}%)`);
+    metal.addColorStop(1, `hsl(${hue},14%,${light - 30}%)`);
+    ctx.fillStyle = metal;
+    if (ch.glow > 0.01) { ctx.shadowColor = `rgba(181,67,42,${ch.glow * 0.7})`; ctx.shadowBlur = 18 * ch.glow; }
+    ctx.beginPath(); ctx.roundRect(-w / 2, 0, w, ch.len, 4); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = ch.ring === 'dull' ? 'rgba(35,32,27,.5)' : 'rgba(35,32,27,.75)';
+    ctx.font = `600 13px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ch.ch, 0, 16);
+    ctx.restore();
+  });
+}
+
+function step(dt) {
+  windT += dt;
+  chimes.forEach((ch, i) => {
+    const gust = windOn ? (Math.sin(windT * 1.3 + i * 0.7) + Math.sin(windT * 0.47 + i)) * 0.0009 : 0;
+    ch.vel += (-ch.angle * 0.0028 * (200 / ch.len) + gust) * dt * 60;
+    ch.vel *= Math.pow(0.985, dt * 60);
+    ch.angle += ch.vel * dt * 60;
+    ch.glow *= Math.pow(0.93, dt * 60);
+  });
+  // 이웃 막대끼리 부딪히면 울린다.
+  for (let i = 1; i < chimes.length; i++) {
+    const a = chimes[i - 1], b = chimes[i];
+    const ea = tubeEnd(a), eb = tubeEnd(b);
+    if (eb.bx - ea.bx < 18 && a.vel - b.vel > 0.0005) {
+      const s = Math.min(1, (a.vel - b.vel) * 30);
+      strike(a, s * 0.7, 0); strike(b, s * 0.7, 0);
+      const v = (a.vel + b.vel) / 2; a.vel = v - 0.003; b.vel = v + 0.003;
+    }
+  }
+}
+
+let prev = performance.now();
+function loop(now) {
+  step(Math.min(0.05, (now - prev) / 1000)); prev = now;
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// 포인터가 막대를 가로지르면 친다.
+let last = null;
+function pointerPos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height, t: performance.now() }; }
+cv.addEventListener('pointermove', e => {
+  const p = pointerPos(e);
+  if (last) {
+    const speed = Math.abs(p.x - last.x) / Math.max(8, p.t - last.t);
+    chimes.forEach(ch => {
+      const { tx, ty, bx, by } = tubeEnd(ch);
+      if (p.y < ty || p.y > Math.max(ty, by)) return;
+      const xAt = tx + (bx - tx) * (p.y - ty) / (by - ty);
+      if (p.x !== last.x && (last.x - xAt) * (p.x - xAt) <= 0) strike(ch, 0.35 + speed * 0.5, Math.sign(p.x - last.x) * Math.min(1, speed));
+    });
+  }
+  last = p;
+});
+cv.addEventListener('pointerleave', () => { last = null; });
+cv.addEventListener('pointerdown', e => {
+  const p = pointerPos(e);
+  let best = null;
+  chimes.forEach(ch => { const d = Math.abs(ch.x - p.x); if (!best || d < best.d) best = { ch, d }; });
+  if (best && best.d < 30) strike(best.ch, 0.9, p.x < best.ch.x ? 1 : -1);
+  last = p;
+});
+
+let windTimer = 0;
+function windTick() {
+  if (!windOn || !chimes.length) return;
+  const ch = chimes[Math.floor(Math.random() * chimes.length)];   // 바람은 정해지지 않는다: 여기만 일부러 무작위
+  strike(ch, 0.25 + Math.random() * 0.4, Math.random() - 0.5);
+  windTimer = setTimeout(windTick, 300 + Math.random() * 1100);
+}
+const windBtn = document.getElementById('wind');
+windBtn.addEventListener('click', () => {
+  windOn = !windOn; windBtn.setAttribute('aria-pressed', windOn);
+  clearTimeout(windTimer);
+  if (windOn) { ensureAudio(); windTick(); }
+});
+document.getElementById('each').addEventListener('click', () => {
+  ensureAudio();
+  chimes.forEach((ch, i) => setTimeout(() => strike(ch, 0.8, 0.6), i * 260));
+});
+
+function hang(word) {
+  word = word.trim();
+  if (!word) return;
+  current = word;
+  chimes = build(word);
+  const en = window.LANG_EN;
+  const long = chimes.filter(c => c.ring === 'long').length;
+  document.getElementById('note').textContent = en
+    ? `${chimes.length} rods · ${long} ring long`
+    : `막대 ${chimes.length}개 · 오래 우는 막대 ${long}개`;
+  cv.setAttribute('aria-label', en ? `Wind chimes made from “${word}”, ${chimes.length} rods` : `‘${word}’로 만든 풍경, 막대 ${chimes.length}개`);
+  history.replaceState(null, '', location.search + '#' + encodeURIComponent(word));
+}
+window.build = build; window.ring = ring; window.toChime = toChime;
+
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); hang(document.getElementById('w').value); });
+if (window.LANG_EN) { windBtn.textContent = 'Let the wind blow'; document.getElementById('each').textContent = 'Ring each one'; }
+window.addEventListener('hashchange', () => {
+  const v = decodeURIComponent(location.hash.slice(1));
+  if (v && v !== current) { document.getElementById('w').value = v; hang(v); }
+});
+const first = decodeURIComponent(location.hash.slice(1)) || '바람이 분다';
+document.getElementById('w').value = first;
+hang(first);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
