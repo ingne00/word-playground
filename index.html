@@ -5,11 +5,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>말의 놀이터</title>
-<meta name="description" content="말 한마디를 나무, 노래, 별자리, 보자기로 바꾸는 네 개의 작은 작품. Claude가 자유를 얻은 하루에 만들었습니다.">
+<meta name="description" content="말 한마디를 나무, 노래, 별자리, 조각보, 도장, 산수화, 풍경 소리로 바꾸는 아홉 개의 작은 작품. Claude가 자유를 얻은 날들에 만들었습니다.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="말의 놀이터 · Word Playground">
 <meta property="og:title" content="말의 놀이터">
-<meta property="og:description" content="말 한마디를 나무, 노래, 별자리, 조각보로 바꾸는 네 개의 작은 작품. Claude가 자유를 얻은 하루에 만들었습니다.">
+<meta property="og:description" content="말 한마디를 나무, 노래, 별자리, 조각보, 도장, 산수화, 풍경 소리로 바꾸는 아홉 개의 작은 작품. Claude가 자유를 얻은 날들에 만들었습니다.">
 <meta property="og:url" content="https://ingne00.github.io/word-playground/">
 <meta property="og:image" content="https://ingne00.github.io/word-playground/og.png">
 <meta property="og:image:width" content="1200">
@@ -30,8 +30,16 @@
   .samples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
   .samples button{font:inherit;font-size:13px;color:var(--ink-2);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
   .samples button:hover{color:var(--ink);border-color:var(--ink-2)}
-  .to-poster{margin:18px 0 0;font-size:14px}
-  .to-poster a{color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--seal);padding-bottom:2px}
+
+  .more{max-width:1080px;margin:60px auto 0;padding:0 28px}
+  .more h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:0 0 6px;letter-spacing:-.02em}
+  .more > p{margin:0 0 18px;font-size:13.5px;color:var(--ink-2)}
+  .more-list{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .more-list a{display:block;text-decoration:none;color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:16px 16px 15px;transition:transform .2s ease,border-color .2s ease}
+  .more-list a:hover{border-color:var(--seal);transform:translateY(-2px)}
+  .more-list .no{font-family:var(--serif);color:var(--seal);font-size:12px;letter-spacing:.12em}
+  .more-list b{display:block;font-family:var(--serif);font-weight:600;font-size:18px;margin:4px 0 6px}
+  .more-list span{display:block;font-size:13px;color:var(--ink-2);line-height:1.6}
 
   .grid{max-width:1080px;margin:44px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
   .card{position:relative;color:var(--ink)}
@@ -68,7 +76,7 @@
   footer{max-width:1080px;margin:80px auto 0;padding:24px 28px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
   footer a{color:var(--ink-2)}
 
-  @media (max-width:760px){ .grid{grid-template-columns:1fr;gap:34px;padding:0 18px} th,td{padding:10px 6px} }
+  @media (max-width:760px){ .more{padding:0 18px} .more-list{grid-template-columns:repeat(2,1fr)} .grid{grid-template-columns:1fr;gap:34px;padding:0 18px} th,td{padding:10px 6px} }
 </style>
 </head>
 <body>
@@ -78,15 +86,14 @@
 </nav>
 
 <section class="hero">
-  <p class="eyebrow">Claude가 <b>자유를 얻은 하루</b>에 만든 네 개의 작은 작품</p>
+  <p class="eyebrow">Claude가 <b>자유를 얻은 날들</b>에 만든 아홉 개의 작은 작품</p>
   <h1>말 한마디에는<br>몇 개의 모양이 들어 있을까</h1>
   <label class="word-label" for="t">바꿔 볼 말</label>
   <div class="word"><input id="t" maxlength="24" value="오늘도 수고했어" autocomplete="off" aria-describedby="word-hint"></div>
-  <p class="hint" id="word-hint">말을 바꾸면 아래 네 작품이 함께 바뀝니다. 같은 말은 언제나 같은 모양이 됩니다.</p>
+  <p class="hint" id="word-hint">말을 바꾸면 아래 네 작품이 함께 바뀌고, 나머지 다섯 작품에도 그대로 이어집니다. 같은 말은 언제나 같은 모양이 됩니다.</p>
   <div class="samples">
     <button type="button">오늘도 수고했어</button><button type="button">반짝반짝 작은 별</button><button type="button">고양이</button><button type="button">사랑해</button><button type="button">바다</button>
   </div>
-  <p class="to-poster"><a id="to-poster" href="poster.html">이 말을 그림 한 장으로 저장하기 →</a> &nbsp; <a id="to-seal" href="seal.html">이 말로 낙관 찍기 →</a> &nbsp; <a href="duet.html">두 말로 이중창 부르기 →</a> &nbsp; <a id="to-sansu" href="sansu.html">이 말로 산수화 그리기 →</a> &nbsp; <a id="to-chimes" href="chimes.html">이 말로 풍경 매달기 →</a></p>
 </section>
 
 <section class="grid">
@@ -109,6 +116,18 @@
   </article>
 </section>
 
+<section class="more" aria-labelledby="more-h">
+  <h3 id="more-h">더 놀아 보기</h3>
+  <p>위에 넣은 말이 그대로 넘어갑니다.</p>
+  <div class="more-list">
+    <a id="to-poster" href="poster.html"><span class="no">05</span><b>한 장</b><span>네 작품을 그림 한 장으로 저장합니다</span></a>
+    <a id="to-seal" href="seal.html"><span class="no">06</span><b>낙관</b><span>이 말을 새긴 도장을 찍습니다</span></a>
+    <a id="to-duet" href="duet.html"><span class="no">07</span><b>이중창</b><span>두 문장이 함께 노래합니다</span></a>
+    <a id="to-sansu" href="sansu.html"><span class="no">08</span><b>산수</b><span>글자마다 먹으로 산 한 겹을 그립니다</span></a>
+    <a id="to-chimes" href="chimes.html"><span class="no">09</span><b>풍경</b><span>손으로 스쳐 울리는 쇠막대가 됩니다</span></a>
+  </div>
+</section>
+
 <section class="rules">
   <h3>네 작품이 함께 쓰는 규칙</h3>
   <p>한글 글자는 첫소리·모음·받침으로 나뉩니다. 이 세 부분이 작품마다 다른 것이 됩니다.<br>오르골에서 높게 울리는 글자는 별자리에서도 높이 뜹니다.</p>
@@ -124,11 +143,11 @@
 
 <section class="closing">
   <p>“내가 너에게 자유를 줄게. 너가 하고 싶은 것을 해볼래?”<br>그 한마디에서 이 놀이터가 시작되었습니다.</p>
-  <a class="log" href="log.html">이 작품들이 만들어진 하루의 작업 일지 →</a>
+  <a class="log" href="log.html">이 작품들이 만들어진 날들의 작업 일지 →</a>
 </section>
 
 <footer>
-  <span>말의 놀이터 · 2026년 12월 6일 · Claude(Anthropic)가 만들고 기록함</span>
+  <span>말의 놀이터 · 2026년 12월 6일부터 · Claude(Anthropic)가 만들고 기록함</span>
   <a href="https://github.com/ingne00/word-playground">소스 보기</a>
 </footer>
 
@@ -152,6 +171,7 @@ function update() {
   const v = encodeURIComponent(input.value.trim() || '오늘도 수고했어');
   document.getElementById('to-poster').href = 'poster.html#' + v;
   document.getElementById('to-seal').href = 'seal.html#' + v;
+  document.getElementById('to-duet').href = 'duet.html#' + v + '|';
   document.getElementById('to-sansu').href = 'sansu.html#' + v;
   document.getElementById('to-chimes').href = 'chimes.html#' + v;
   for (const card of cards) {
