@@ -48,13 +48,19 @@
       buttons: [], ph: '',
       legend: 'The rules are the same as in the <a href="musicbox.html?lang=en">music box</a>: the vowel sets the pitch, the first consonant the touch, the final consonant the length.<br>Only the five notes of the pentatonic scale are used, so the two voices never clash.',
     },
+    'sansu.html': {
+      title: 'Word Landscape', no: '08 · Landscape',
+      lead: 'Each syllable becomes one ridge of mountains.<br>The first syllable is the farthest ridge, the last one the nearest.',
+      buttons: ['Paint'], ph: 'e.g. 봄날은 간다',
+      legend: 'The <b>vowel</b> sets the height of the mountain (ㅣ highest, ㅡ lowest). No <b>final consonant</b> gives a rounded hill, ㄴ·ㄹ·ㅁ·ㅇ a gentle one, any other a rocky one.<br><b>Tense and aspirated consonants</b> sharpen the peak and add rock texture. A final <b>ㅇ</b> brings out the moon; otherwise the sun rises. Every <b>space</b> sends a bird across the sky.',
+    },
   }[page];
   if (!T) return;
   const $ = s => document.querySelector(s);
   document.title = T.title;
   $('.brand').lastChild.textContent = 'Word Playground';
   $('.brand').href = 'en/index.html';
-  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'duet.html': 'Duet', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'poster.html': 'One sheet', 'log.html': 'Log' };
+  const names = { 'garden.html': 'Garden', 'musicbox.html': 'Music box', 'duet.html': 'Duet', 'stars.html': 'Stars', 'bojagi.html': 'Bojagi', 'seal.html': 'Seal', 'sansu.html': 'Landscape', 'poster.html': 'One sheet', 'log.html': 'Log' };
   document.querySelectorAll('.nav a').forEach(a => {
     const h = a.getAttribute('href');
     a.textContent = names[h] || a.textContent;
